@@ -1,66 +1,91 @@
+# UpTimeChecker
 
-# UpTime Checker
+Checks websites, emails you when one goes down or comes back up, and sends clients a monthly update about their website.
 
-Full-stack uptime monitoring app with Node.js/Express backend and Vite/React frontend.
+- `backend`: Node.js, Express and MySQL or MariaDB
+- `frontend`: React, built with Vite into static files
 
-## Quick Start
+## Run it locally
 
-### 1. Install dependencies
+You need Node.js 22.19 or newer, and MySQL or MariaDB.
 
-Needs Node.js 22.19 or newer, and MySQL or MariaDB.
+1. Install the packages:
+   ```bash
+   cd backend && npm install
+   cd ../frontend && npm install
+   ```
+2. Copy `backend/.env.example` to `backend/.env` and fill in `JWT_SECRET` and the database settings.
+3. Copy `frontend/.env.example` to `frontend/.env` and set `VITE_API_URL=http://localhost:5002`.
+4. Create the database:
+   ```bash
+   cd backend && node setup-db.js
+   ```
+5. Start both parts. On Windows, double-click `start.bat`. Otherwise, in two terminals:
+   ```bash
+   cd backend && npm run dev
+   cd frontend && npm run dev
+   ```
+6. Open http://localhost:3002. On a new install the login page offers to create the first admin. After that only admins can add people, under **Users**.
 
-Backend:
+| Part | Address |
+| --- | --- |
+| Frontend | http://localhost:3002 |
+| Backend | http://localhost:5002 |
+| Version and status | http://localhost:5002/health |
+
+## Settings
+
+The backend reads these from `backend/.env`, or from the hosting panel on a server. Never commit a `.env` file.
+
+Generate each secret with:
+
 ```bash
-cd backend
-npm install
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 ```
 
-Frontend:
+| Name | What it does |
+| --- | --- |
+| `JWT_SECRET` | **Required**, at least 32 characters. Signs logins. Changing it logs everyone out. |
+| `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` | The database. |
+| `NODE_ENV` | `production` on a server, `development` locally. |
+| `PORT` | Port of the backend. Default: `5002`. |
+| `CRON_SECRET` | **Required in production.** The password the scheduler sends to start the checks. |
+| `EXTERNAL_CRON` | `true` when a scheduler starts the checks. Otherwise the backend starts them itself, every minute. |
+| `ENCRYPTION_KEY` | At least 32 characters. Encrypts the mail password in the database. Without it the password is stored unencrypted. After changing it, enter the mail password again under **Settings**. |
+| `APP_URL` | Address of the frontend. Alert emails need it for their "View monitor" link. |
+| `CORS_ORIGINS` | Websites that may call the backend from a browser, separated by commas. Default: `APP_URL`. |
+| `ALLOW_PRIVATE_ADDRESSES` | `true` allows monitors for local addresses. Ignored in production. |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM`, `SMTP_SECURE`, `EMAIL_NOTIFICATIONS_ENABLED` | Optional. Only used the first time, to fill in the mail settings. After that, change them in the app under **Settings**. |
+
+The frontend has one setting, `VITE_API_URL`: the address of the backend. It is read while building. `npm run build` uses the live address in `frontend/.env.production`.
+
+## Scheduler
+
+With `EXTERNAL_CRON=true`, run this every minute:
+
 ```bash
-cd frontend
-npm install
+curl -fsS -X POST -H "x-cron-secret: YOUR_CRON_SECRET" https://uptime.bitdynamics.sr/service/run-checks
 ```
 
-### 2. Start the app
+Each monitor is only checked when its own interval has passed.
 
-**Windows:**
-Double-click `start.bat` in the project root (starts both backend and frontend).
+## Database changes
 
-**Manual:**
-Open two terminals:
-```bash
-# Terminal 1
-cd backend && npm run dev
-# Terminal 2
-cd frontend && npm run dev
-```
+The backend updates the database itself when it starts. The updates are in `backend/src/migrations`, and each one runs once. If one fails, the backend does not start and the log says why.
 
-Frontend: http://localhost:3002  
-Backend: http://localhost:5002
+To change the database:
 
-### 3. Environment Variables
+1. Add a numbered file in `backend/src/migrations`, for example `0006-something.js`.
+2. Add it to the list in `backend/src/migrations/index.js`.
 
-Create a `.env` file in the `backend` folder:
-```
-PORT=5002
-JWT_SECRET=at_least_32_random_characters
-NODE_ENV=development
-DB_HOST=localhost
-DB_PORT=3306
-DB_USER=your_db_user
-DB_PASSWORD=your_db_password
-DB_NAME=uptime_checker
-APP_URL=http://localhost:3002
-```
+Never change a migration that has already run on the live database, and never change the live tables by hand.
 
-`APP_URL` is the address of the frontend. Alert emails use it for their "View monitor" link; without it they have no link. The app does not start without a `JWT_SECRET` of at least 32 characters. See `backend/.env.example` for all settings, including `ENCRYPTION_KEY` and the scheduler.
-
-### 4. Accounts
-
-On a new install the login page offers to create the first admin. After that registration is closed, and admins add people under **Users**.
-
-### 5. Tests
+## Tests
 
 ```bash
 cd backend && npm test
 ```
+
+## Deploy
+
+Follow [DEPLOY-v2.md](DEPLOY-v2.md). Every push to `master` goes live.

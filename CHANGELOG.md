@@ -2,7 +2,7 @@
 
 Versions follow [semantic versioning](https://semver.org): patch for fixes, minor for features, major for breaking changes.
 
-## 2.0.0 (unreleased)
+## 2.0.0 (2026-12-15)
 
 ### Added
 - Every page has its own address, such as `/#/monitors/4`. The back button works, and reloading keeps you on the same page. Links in older alert emails still work.
@@ -11,6 +11,7 @@ Versions follow [semantic versioning](https://semver.org): patch for fixes, mino
 - Short messages after saving, adding, deleting or sending. Errors stay on the page until they are solved.
 - Every list shows when it is loading, empty or failed. Failed lists have a "Try again" button.
 - Point at the response time chart, or use the arrow keys, to read each check.
+- A deploy checklist, `DEPLOY-v2.md`. The README now covers every setting, the scheduler and database changes.
 
 ### Changed
 - New design for all pages, with one set of colours, sizes and fonts in `frontend/src/styles/tokens.css`.
@@ -18,6 +19,7 @@ Versions follow [semantic versioning](https://semver.org): patch for fixes, mino
 - The dashboard shows monitors with a problem first.
 - Alert recipients are chosen with checkboxes instead of Ctrl and click.
 - The app can be used with only the keyboard, and buttons are larger on touch screens.
+- `backend/.env.example` lets the backend start the checks itself, so a new local install checks websites without a scheduler.
 
 ### Fixed
 - The login page flashed after reloading while logged in.

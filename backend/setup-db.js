@@ -1,17 +1,7 @@
 #!/usr/bin/env node
 
-/**
- * Database initialization script
- * Creates the database if it doesn't exist
- * 
- * Usage:
- *   node setup-db.js (for local development)
- *   
- * For Hostinger:
- *   1. Create the database through Hostinger's control panel
- *   2. Update .env with database credentials
- *   3. Run this script or let the app auto-sync on startup
- */
+// Creates the database from .env if it does not exist. The backend makes the tables
+// when it starts. On Hostinger, create the database in the control panel instead.
 
 import mysql from 'mysql2/promise';
 import dotenv from 'dotenv';
