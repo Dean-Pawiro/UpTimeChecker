@@ -1,7 +1,7 @@
 import { ipKeyGenerator, rateLimit } from 'express-rate-limit';
 
 const WINDOW_MS = 15 * 60 * 1000;
-const visitorKey = (req) => (req.ip ? ipKeyGenerator(req.ip) : 'unknown');
+export const visitorKey = (req) => (req.ip ? ipKeyGenerator(req.ip) : 'unknown');
 
 const createLimiter = (options) => rateLimit({
   windowMs: WINDOW_MS,
@@ -12,16 +12,8 @@ const createLimiter = (options) => rateLimit({
   ...options,
 });
 
-// Only failures count. The first limit protects one account. It includes the
-// visitor, so a stranger's guesses cannot lock the real user out. The second one
-// stops a visitor who tries many accounts.
-export const loginLimits = [
-  createLimiter({
-    limit: 10,
-    skipSuccessfulRequests: true,
-    keyGenerator: (req) => `${visitorKey(req)}|${String(req.body?.email ?? '').trim().toLowerCase()}`,
-  }),
-  createLimiter({ limit: 50, skipSuccessfulRequests: true }),
-];
+// Stops a visitor who tries many accounts. Only failures count. Guessing the
+// password of one account is limited by services/loginGuard.js.
+export const loginLimit = createLimiter({ limit: 50, skipSuccessfulRequests: true });
 
 export const publicLimit = createLimiter({ limit: 300 });

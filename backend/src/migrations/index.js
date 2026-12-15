@@ -2,10 +2,12 @@ import { QueryTypes } from 'sequelize';
 import { SequelizeStorage, Umzug } from 'umzug';
 import * as baseline from './0001-baseline.js';
 import * as alertState from './0002-alert-state.js';
+import * as loginFailures from './0003-login-failures.js';
 
 const migrations = [
   { name: '0001-baseline', ...baseline },
   { name: '0002-alert-state', ...alertState },
+  { name: '0003-login-failures', ...loginFailures },
 ];
 
 const LOCK_NAME = 'uptimechecker_migrations';

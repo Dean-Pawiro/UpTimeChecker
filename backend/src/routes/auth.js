@@ -5,8 +5,12 @@ import {
 import { generateToken } from '../utils/jwt.js';
 import { authMiddleware, adminMiddleware } from '../middleware/auth.js';
 import User from '../models/User.js';
-import { loginLimits, publicLimit } from '../middleware/rateLimits.js';
+import { loginLimit, publicLimit, visitorKey } from '../middleware/rateLimits.js';
 import { validateBody } from '../middleware/validate.js';
+import {
+  attemptKeyFor, BLOCK_MS, clearFailures, startAttempt,
+} from '../services/loginGuard.js';
+import { formatDuration } from '../utils/emailFormat.js';
 import {
   firstAdminSchema, loginSchema, newUserSchema, userRoleSchema,
 } from '../utils/schemas.js';
@@ -58,14 +62,32 @@ router.post('/users', adminMiddleware, validateBody(newUserSchema), async (req, 
 });
 
 // POST /auth/login
-router.post('/login', loginLimits, validateBody(loginSchema), async (req, res) => {
+function sendBlocked(res, blockMs) {
+  res.set('Retry-After', String(Math.ceil(blockMs / 1000)));
+  return res.status(429).json({
+    error: `Too many wrong passwords. Try again in ${formatDuration(blockMs)}.`,
+  });
+}
+
+router.post('/login', loginLimit, validateBody(loginSchema), async (req, res) => {
   const { email, password } = req.body;
 
   const user = await User.findOne({ where: { email } });
+  // By id, because the database finds one account under several spellings. An
+  // unknown email is limited too, so the answers do not reveal who has an account.
+  const account = user ? `user:${user.id}` : email.toLowerCase();
+  const attemptKey = attemptKeyFor(visitorKey(req), account);
+  const { blockMs, attemptsLeft } = await startAttempt(attemptKey);
+  if (blockMs) return sendBlocked(res, blockMs);
+
   const isPasswordValid = await comparePassword(password, user?.password ?? DUMMY_HASH);
   if (!user || !isPasswordValid) {
-    return res.status(401).json({ error: 'Invalid credentials' });
+    if (attemptsLeft === 0) return sendBlocked(res, BLOCK_MS);
+    return res.status(401).json({
+      error: `Wrong email or password. ${attemptsLeft} ${attemptsLeft === 1 ? 'attempt' : 'attempts'} left.`,
+    });
   }
+  await clearFailures(attemptKey);
 
   if (needsRehash(user.password)) {
     await user.update({ password: await hashPassword(password) });

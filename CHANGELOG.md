@@ -28,7 +28,7 @@ Versions follow [semantic versioning](https://semver.org): patch for fixes, mino
 - The app does not start without a `JWT_SECRET` of at least 32 characters, or in production without a `CRON_SECRET`.
 - `POST /service/run-checks` needs the cron secret or an admin login. It was open to everyone when no secret was set.
 - A deleted user or changed role counts at once, instead of after up to 24 hours.
-- After 10 wrong passwords for an account, that visitor has to wait 15 minutes. Other public routes have limits too.
+- After 4 wrong passwords for an account within 24 hours, that visitor is blocked from it for 12 hours, also after a restart. The login page shows how many attempts are left. Other public routes have limits too.
 - Monitors can only check public websites, not the server itself or its internal network, also after a redirect. `ALLOW_PRIVATE_ADDRESSES=true` turns this off during development.
 - The SMTP password is encrypted in the database once the new `ENCRYPTION_KEY` is set. An existing password is encrypted on the next start.
 - Only our own website may call the API from a browser (`CORS_ORIGINS`), and responses have security headers.
