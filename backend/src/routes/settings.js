@@ -1,7 +1,9 @@
 import express from 'express';
 import { adminMiddleware } from '../middleware/auth.js';
-import { isValidEmail } from '../utils/emailFormat.js';
+import { validateBody } from '../middleware/validate.js';
 import { getOrCreateEmailSettings, sendTestEmail } from '../services/emailService.js';
+import { emailSettingsSchema, testEmailSchema } from '../utils/schemas.js';
+import { encryptSecret } from '../utils/secrets.js';
 
 const router = express.Router();
 
@@ -27,54 +29,25 @@ router.get('/email', adminMiddleware, async (_req, res) => {
   res.json({ settings: toSafeResponse(settings) });
 });
 
-// PUT /settings/email
-router.put('/email', adminMiddleware, async (req, res) => {
-  const {
-    smtpHost,
-    smtpPort,
-    smtpUser,
-    smtpPassword,
-    smtpFrom,
-    fromName,
-    replyTo,
-    smtpSecure,
-    notificationsEnabled,
-  } = req.body || {};
-
-  const newReplyTo = String(replyTo || '').trim();
-  if (newReplyTo && !isValidEmail(newReplyTo)) {
-    return res.status(400).json({ error: 'Reply-To must be a valid email address' });
-  }
-
+// PUT /settings/email - changes only the fields that are sent
+router.put('/email', adminMiddleware, validateBody(emailSettingsSchema), async (req, res) => {
+  const { smtpPassword, ...changes } = req.body;
   const settings = await getOrCreateEmailSettings();
+  settings.set(changes);
 
-  if (smtpHost !== undefined) settings.smtpHost = String(smtpHost || '').trim() || null;
-  if (smtpPort !== undefined) settings.smtpPort = Number(smtpPort) || 587;
-  if (smtpUser !== undefined) settings.smtpUser = String(smtpUser || '').trim() || null;
-  if (smtpFrom !== undefined) settings.smtpFrom = String(smtpFrom || '').trim() || null;
-  if (fromName !== undefined) settings.fromName = String(fromName || '').trim().slice(0, 255) || null;
-  if (replyTo !== undefined) settings.replyTo = newReplyTo || null;
-  if (smtpSecure !== undefined) settings.smtpSecure = Boolean(smtpSecure);
-  if (notificationsEnabled !== undefined) settings.notificationsEnabled = Boolean(notificationsEnabled);
-
-  // Keep existing password unless explicitly changed.
-  if (smtpPassword !== undefined) {
-    const trimmed = String(smtpPassword || '');
-    if (trimmed.length > 0) {
-      settings.smtpPassword = trimmed;
-    }
+  // The browser never gets the saved password, so an empty field means unchanged.
+  if (smtpPassword) {
+    settings.smtpPassword = encryptSecret(smtpPassword);
   }
-
   await settings.save();
 
   res.json({ message: 'Email settings updated', settings: toSafeResponse(settings) });
 });
 
 // POST /settings/email/test
-router.post('/email/test', adminMiddleware, async (req, res) => {
+router.post('/email/test', adminMiddleware, validateBody(testEmailSchema), async (req, res) => {
   try {
-    const { to } = req.body || {};
-    const result = await sendTestEmail({ to: to || req.user.email });
+    const result = await sendTestEmail({ to: req.body.to || req.user.email });
 
     if (!result.sent) {
       return res.status(400).json({ error: result.reason || 'Failed to send test email' });

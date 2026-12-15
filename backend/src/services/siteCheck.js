@@ -1,3 +1,5 @@
+import { Agent, buildConnector, fetch } from 'undici';
+import { guardConnector, lookupPublic } from '../utils/publicAddress.js';
 import { VERSION } from '../utils/version.js';
 
 const REQUEST_TIMEOUT_MS = 15000;
@@ -6,6 +8,9 @@ const RETRY_DELAYS_MS = [2000, 5000];
 // The server answered but refuses automated visitors (login wall, bot protection,
 // rate limit). The site itself is running, so this is not an outage.
 const REACHABLE_STATUSES = new Set([401, 403, 429]);
+
+// Users choose these addresses, so they must not reach the server's own network.
+const publicOnly = new Agent({ connect: guardConnector(buildConnector({ lookup: lookupPublic })) });
 
 const REQUEST_HEADERS = {
   'User-Agent': `Mozilla/5.0 (compatible; UpTimeChecker/${VERSION})`,
@@ -32,6 +37,7 @@ async function requestOnce(url, fetchImpl) {
       redirect: 'follow',
       headers: REQUEST_HEADERS,
       signal: controller.signal,
+      dispatcher: publicOnly,
     });
     const responseTimeMs = Date.now() - startedAt;
     res.body?.cancel().catch(() => {});

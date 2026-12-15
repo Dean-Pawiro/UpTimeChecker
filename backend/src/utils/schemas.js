@@ -1,0 +1,107 @@
+import { z } from 'zod';
+import { isValidEmail } from './emailFormat.js';
+import { isObviouslyPrivateHost } from './publicAddress.js';
+
+const MIN_PASSWORD_LENGTH = 10;
+// bcrypt ignores everything after 72 bytes.
+const MAX_PASSWORD_BYTES = 72;
+
+const text = (label, max = 255) => z.string(`${label} is required`)
+  .trim()
+  .min(1, `${label} is required`)
+  .max(max, `${label} can be at most ${max} characters`);
+const optionalText = (label, max = 255) => z.string(`${label} must be text`)
+  .trim()
+  .max(max, `${label} can be at most ${max} characters`)
+  .nullish()
+  .transform((value) => (value === undefined ? undefined : value || null));
+
+const email = (label = 'Email') => text(label).refine(isValidEmail, `${label} must be a valid email address`);
+const optionalEmail = (label) => optionalText(label)
+  .refine((value) => !value || isValidEmail(value), `${label} must be a valid email address`);
+
+const wholeNumber = (message, min, max) => z.coerce.number(message).int(message).min(min, message).max(max, message);
+const oneOf = (values, message) => z.enum(values, message);
+
+const userRole = oneOf(['user', 'admin'], 'Role must be user or admin');
+const shareRole = oneOf(['viewer', 'admin'], 'Role must be admin or viewer');
+
+const password = z.string('Password is required')
+  .min(MIN_PASSWORD_LENGTH, `Password must be at least ${MIN_PASSWORD_LENGTH} characters`)
+  .refine((value) => Buffer.byteLength(value) <= MAX_PASSWORD_BYTES, `Password can be at most ${MAX_PASSWORD_BYTES} characters`);
+
+// Accepts "example.com" and turns it into a full http(s) address.
+const siteUrl = z.string('A valid URL is required').trim().transform((value, ctx) => {
+  const fail = (message) => {
+    ctx.addIssue({ code: 'custom', message });
+    return z.NEVER;
+  };
+  const scheme = /^([a-z][a-z0-9+.-]*):\/\//i.exec(value)?.[1].toLowerCase();
+  if (scheme && !['http', 'https'].includes(scheme)) return fail('The URL must start with http:// or https://');
+
+  const address = scheme ? value : `https://${value}`;
+  if (!value || !URL.canParse(address)) return fail('A valid URL is required');
+  const url = new URL(address);
+  if (url.href.length > 2048) return fail('The URL can be at most 2048 characters');
+  if (isObviouslyPrivateHost(url.hostname)) return fail('The URL must be a public website, not a local or internal address');
+  return url.href;
+});
+
+const INTERVAL_MESSAGE = 'Interval must be an integer between 1 and 1440 minutes';
+const THRESHOLD_MESSAGE = 'Alert threshold must be a whole number from 1 to 10';
+
+const contactFields = {
+  contactName: optionalText('Contact name'),
+  contactEmail: optionalEmail('Contact email'),
+};
+
+export const loginSchema = z.object({
+  email: text('Email'),
+  password: z.string('Password is required').min(1, 'Password is required').max(1000, 'Password is too long'),
+});
+export const firstAdminSchema = z.object({ email: email(), password, name: text('Name') });
+export const newUserSchema = firstAdminSchema.extend({ role: userRole.default('user') });
+export const userRoleSchema = z.object({ role: userRole });
+
+export const newMonitorSchema = z.object({
+  url: siteUrl,
+  name: optionalText('Name'),
+  intervalMinutes: wholeNumber(INTERVAL_MESSAGE, 1, 1440).default(5),
+  alertThreshold: wholeNumber(THRESHOLD_MESSAGE, 1, 10).optional(),
+  ...contactFields,
+});
+export const monitorChangesSchema = z.object({
+  url: siteUrl.optional(),
+  name: optionalText('Name'),
+  intervalMinutes: wholeNumber(INTERVAL_MESSAGE, 1, 1440).optional(),
+  alertThreshold: wholeNumber(THRESHOLD_MESSAGE, 1, 10).optional(),
+  ...contactFields,
+});
+
+const NO_RECIPIENTS = 'At least one valid user must be selected';
+export const alertRecipientsSchema = z.object({
+  userIds: z.array(wholeNumber(NO_RECIPIENTS, 1, 2 ** 31 - 1), NO_RECIPIENTS)
+    .min(1, NO_RECIPIENTS)
+    .max(100, 'Select at most 100 users'),
+});
+
+export const newShareSchema = z.object({ email: text('Email'), role: shareRole.default('viewer') });
+export const shareRoleSchema = z.object({ role: shareRole });
+
+export const contactSchema = z.object({ name: text('Name'), email: email() });
+
+export const emailSettingsSchema = z.object({
+  smtpHost: optionalText('SMTP host'),
+  smtpPort: wholeNumber('SMTP port must be a number from 1 to 65535', 1, 65535).optional(),
+  smtpUser: optionalText('SMTP username'),
+  // Encrypted, this still has to fit the 255 characters of its column.
+  smtpPassword: z.string('SMTP password must be text')
+    .refine((value) => Buffer.byteLength(value) <= 128, 'SMTP password can be at most 128 characters')
+    .optional(),
+  smtpFrom: optionalEmail('From email'),
+  fromName: optionalText('From name'),
+  replyTo: optionalEmail('Reply-To'),
+  smtpSecure: z.boolean('TLS/SSL must be on or off').optional(),
+  notificationsEnabled: z.boolean('Notifications must be on or off').optional(),
+});
+export const testEmailSchema = z.object({ to: optionalEmail('Test recipient') });

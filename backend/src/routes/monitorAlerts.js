@@ -1,9 +1,11 @@
 import express from 'express';
 import { requireMonitorAccess } from '../middleware/monitorAccess.js';
+import { validateBody } from '../middleware/validate.js';
 import MonitorAlertLog from '../models/MonitorAlertLog.js';
 import MonitorShare from '../models/MonitorShare.js';
 import User from '../models/User.js';
 import { toMonitorResponse } from '../services/monitorAccess.js';
+import { alertRecipientsSchema } from '../utils/schemas.js';
 
 const router = express.Router({ mergeParams: true });
 
@@ -32,14 +34,10 @@ router.get('/alerts', requireMonitorAccess(), async (req, res) => {
 router.put(
   '/alert-recipient',
   requireMonitorAccess('canManageShares', 'You need admin access on this monitor to change alert recipient'),
+  validateBody(alertRecipientsSchema),
   async (req, res) => {
     const { monitor } = req.access;
-    const { userIds } = req.body || {};
-    const recipientIds = [...new Set((Array.isArray(userIds) ? userIds : []).map(Number))]
-      .filter((id) => Number.isInteger(id) && id > 0);
-    if (recipientIds.length === 0) {
-      return res.status(400).json({ error: 'At least one valid user must be selected' });
-    }
+    const recipientIds = [...new Set(req.body.userIds)];
 
     const shares = await MonitorShare.findAll({
       where: { monitorId: monitor.id },

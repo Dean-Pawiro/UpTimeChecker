@@ -1,5 +1,6 @@
 import nodemailer from 'nodemailer';
 import EmailSettings from '../models/EmailSettings.js';
+import { decryptSecret, encryptSecret, isEncrypted } from '../utils/secrets.js';
 import { escapeHtml, formatDuration, formatSurinameTime } from '../utils/emailFormat.js';
 
 let cachedTransport = null;
@@ -15,11 +16,18 @@ export async function getOrCreateEmailSettings() {
     smtpHost: process.env.SMTP_HOST || null,
     smtpPort: Number(process.env.SMTP_PORT || 587),
     smtpUser: process.env.SMTP_USER || null,
-    smtpPassword: process.env.SMTP_PASSWORD || null,
+    smtpPassword: encryptSecret(process.env.SMTP_PASSWORD) || null,
     smtpFrom: process.env.SMTP_FROM || process.env.SMTP_USER || null,
     smtpSecure: String(process.env.SMTP_SECURE || 'false').toLowerCase() === 'true',
     notificationsEnabled: String(process.env.EMAIL_NOTIFICATIONS_ENABLED || 'false').toLowerCase() === 'true',
   });
+}
+
+// Passwords saved before there was an ENCRYPTION_KEY are still readable.
+export async function encryptStoredPassword() {
+  const settings = await EmailSettings.findOne({ order: [['id', 'ASC']] });
+  if (!settings?.smtpPassword || isEncrypted(settings.smtpPassword)) return;
+  await settings.update({ smtpPassword: encryptSecret(settings.smtpPassword) });
 }
 
 function getTransportKey(settings) {
@@ -45,7 +53,7 @@ async function getTransport(settings) {
     auth: settings.smtpUser && settings.smtpPassword
       ? {
           user: settings.smtpUser,
-          pass: settings.smtpPassword,
+          pass: decryptSecret(settings.smtpPassword),
         }
       : undefined,
   });

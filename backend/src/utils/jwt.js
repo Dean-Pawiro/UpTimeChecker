@@ -1,19 +1,16 @@
 import jwt from 'jsonwebtoken';
 
-const JWT_SECRET = process.env.JWT_SECRET || 'your_jwt_secret_key';
+const ALGORITHM = 'HS256';
 
-export const generateToken = (userId, email, role = 'user') => {
-  return jwt.sign(
-    { userId, email, role },
-    JWT_SECRET,
-    { expiresIn: '24h' }
-  );
-};
+// The role is left out on purpose: every request looks it up in the database.
+export const generateToken = (userId) => (
+  jwt.sign({ userId }, process.env.JWT_SECRET, { algorithm: ALGORITHM, expiresIn: '24h' })
+);
 
 export const verifyToken = (token) => {
   try {
-    return jwt.verify(token, JWT_SECRET);
-  } catch (error) {
+    return jwt.verify(token, process.env.JWT_SECRET, { algorithms: [ALGORITHM] });
+  } catch (_err) {
     return null;
   }
 };

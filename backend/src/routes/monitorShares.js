@@ -1,12 +1,11 @@
 import express from 'express';
 import { requireMonitorAccess } from '../middleware/monitorAccess.js';
+import { validateBody } from '../middleware/validate.js';
 import MonitorShare from '../models/MonitorShare.js';
 import User from '../models/User.js';
+import { newShareSchema, shareRoleSchema } from '../utils/schemas.js';
 
 const router = express.Router({ mergeParams: true });
-
-const ROLES = ['admin', 'viewer'];
-const normalize = (value) => String(value || '').trim().toLowerCase();
 
 router.use(requireMonitorAccess('canManageShares', 'You need admin access on this monitor to manage who has access'));
 
@@ -41,16 +40,9 @@ router.get('/', async (req, res) => {
 });
 
 // POST /monitors/:id/shares
-router.post('/', async (req, res) => {
+router.post('/', validateBody(newShareSchema), async (req, res) => {
   const { monitor } = req.access;
-  const email = normalize(req.body?.email);
-  const role = normalize(req.body?.role || 'viewer');
-  if (!email) {
-    return res.status(400).json({ error: 'Email is required' });
-  }
-  if (!ROLES.includes(role)) {
-    return res.status(400).json({ error: 'Role must be admin or viewer' });
-  }
+  const { email, role } = req.body;
 
   const invitedUser = await User.findOne({ where: { email } });
   if (!invitedUser) {
@@ -72,18 +64,13 @@ router.post('/', async (req, res) => {
 });
 
 // PUT /monitors/:id/shares/:shareId
-router.put('/:shareId', async (req, res) => {
-  const role = normalize(req.body?.role);
-  if (!ROLES.includes(role)) {
-    return res.status(400).json({ error: 'Role must be admin or viewer' });
-  }
-
+router.put('/:shareId', validateBody(shareRoleSchema), async (req, res) => {
   const share = await findShare(req);
   if (!share) {
     return res.status(404).json({ error: 'Share not found' });
   }
 
-  await share.update({ role });
+  await share.update({ role: req.body.role });
   return res.json({ message: 'Share role updated successfully', share });
 });
 

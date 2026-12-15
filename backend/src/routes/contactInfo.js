@@ -1,7 +1,9 @@
 import express from 'express';
 import { authMiddleware } from '../middleware/auth.js';
 import { requireMonitorAccess } from '../middleware/monitorAccess.js';
+import { validateBody } from '../middleware/validate.js';
 import ContactInfo from '../models/ContactInfo.js';
+import { contactSchema } from '../utils/schemas.js';
 
 const router = express.Router();
 
@@ -20,11 +22,9 @@ router.get('/:monitorId', requireMonitorAccess(), async (req, res) => {
 router.post(
   '/:monitorId',
   requireMonitorAccess('canEdit', 'You need admin access on this monitor to edit its contact'),
+  validateBody(contactSchema),
   async (req, res) => {
-    const { name, email } = req.body || {};
-    if (!name || !email) {
-      return res.status(400).json({ error: 'Name and email are required' });
-    }
+    const { name, email } = req.body;
 
     const monitorId = req.access.monitor.id;
     const contact = await ContactInfo.findOne({ where: { monitorId } });

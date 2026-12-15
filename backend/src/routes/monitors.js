@@ -2,27 +2,21 @@ import express from 'express';
 import { Op } from 'sequelize';
 import { authMiddleware } from '../middleware/auth.js';
 import { requireMonitorAccess } from '../middleware/monitorAccess.js';
+import { validateBody } from '../middleware/validate.js';
 import ContactInfo from '../models/ContactInfo.js';
 import Monitor from '../models/Monitor.js';
 import MonitorAlertLog from '../models/MonitorAlertLog.js';
 import MonitorCheckLog from '../models/MonitorCheckLog.js';
 import MonitorShare from '../models/MonitorShare.js';
-import { DEFAULT_ALERT_THRESHOLD } from '../services/alertService.js';
 import { getMonitorAccess, listAccessibleMonitors, toMonitorResponse } from '../services/monitorAccess.js';
 import { averageResponseMs, build24hBars, summarizeLogs } from '../services/monitorStats.js';
-import { monitorNameFor, parseAlertThreshold, parseInterval, parseUrl } from '../utils/monitorInput.js';
+import { monitorNameFor } from '../utils/monitorInput.js';
+import { monitorChangesSchema, newMonitorSchema } from '../utils/schemas.js';
 import monitorAlertRoutes from './monitorAlerts.js';
 import monitorLogRoutes from './monitorLogs.js';
 import monitorShareRoutes from './monitorShares.js';
 
 const router = express.Router();
-
-const DEFAULT_INTERVAL_MINUTES = 5;
-const INVALID = {
-  url: 'A valid URL is required',
-  intervalMinutes: 'Interval must be an integer between 1 and 1440 minutes',
-  alertThreshold: 'Alert threshold must be a whole number from 1 to 10',
-};
 
 router.use(authMiddleware);
 router.use('/:id/logs', monitorLogRoutes);
@@ -68,35 +62,12 @@ router.get('/', async (req, res) => {
   });
 });
 
-// Reads the monitor fields present in a request body. Returns { error } or { values }.
-function readMonitorFields({ url, name, intervalMinutes, alertThreshold }) {
-  const parsed = {};
-  if (url !== undefined) parsed.url = parseUrl(url);
-  if (intervalMinutes !== undefined) parsed.intervalMinutes = parseInterval(intervalMinutes);
-  if (alertThreshold !== undefined) parsed.alertThreshold = parseAlertThreshold(alertThreshold);
-
-  const invalidField = Object.keys(parsed).find((field) => parsed[field] === null);
-  if (invalidField) return { error: INVALID[invalidField] };
-  if (name !== undefined) parsed.name = name;
-  return { values: parsed };
-}
-
 // POST /monitors
-router.post('/', async (req, res) => {
-  const { contactName, contactEmail, ...fields } = req.body || {};
-  const { error, values } = readMonitorFields({
-    url: '',
-    ...fields,
-    intervalMinutes: fields.intervalMinutes || DEFAULT_INTERVAL_MINUTES,
-    alertThreshold: fields.alertThreshold ?? DEFAULT_ALERT_THRESHOLD,
-  });
-  if (error) {
-    return res.status(400).json({ error });
-  }
-
+router.post('/', validateBody(newMonitorSchema), async (req, res) => {
+  const { contactName, contactEmail, ...fields } = req.body;
   const monitor = await Monitor.create({
-    ...values,
-    name: monitorNameFor(values.name, values.url),
+    ...fields,
+    name: monitorNameFor(fields.name, fields.url),
     userId: req.user.userId,
     currentStatus: 'UNKNOWN',
   });
@@ -106,7 +77,7 @@ router.post('/', async (req, res) => {
   }
 
   const access = await getMonitorAccess(monitor.id, req.user.userId);
-  return res.status(201).json({ monitor: toMonitorResponse(access) });
+  res.status(201).json({ monitor: toMonitorResponse(access) });
 });
 
 // GET /monitors/:id
@@ -118,26 +89,22 @@ router.get('/:id', requireMonitorAccess(), (req, res) => {
 router.put(
   '/:id',
   requireMonitorAccess('canEdit', 'You need admin access on this monitor to edit it'),
+  validateBody(monitorChangesSchema),
   async (req, res) => {
-    const { contactName, contactEmail, ...fields } = req.body || {};
-    const { error, values } = readMonitorFields(fields);
-    if (error) {
-      return res.status(400).json({ error });
-    }
-
+    const { contactName, contactEmail, ...changes } = req.body;
     const { monitor } = req.access;
-    monitor.set(values);
+    monitor.set(changes);
     monitor.name = monitorNameFor(monitor.name, monitor.url);
     await monitor.save();
 
     // Both given: save the contact. One of them cleared: remove it.
     if (contactName && contactEmail) {
       await ContactInfo.upsert({ monitorId: monitor.id, name: contactName, email: contactEmail });
-    } else if (contactName === '' || contactEmail === '') {
+    } else if (contactName === null || contactEmail === null) {
       await ContactInfo.destroy({ where: { monitorId: monitor.id } });
     }
 
-    return res.json({ monitor: toMonitorResponse(req.access) });
+    res.json({ monitor: toMonitorResponse(req.access) });
   },
 );
 

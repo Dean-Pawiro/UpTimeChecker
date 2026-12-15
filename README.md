@@ -7,7 +7,7 @@ Full-stack uptime monitoring app with Node.js/Express backend and Vite/React fro
 
 ### 1. Install dependencies
 
-Needs Node.js 22.12 or newer, and MySQL or MariaDB.
+Needs Node.js 22.19 or newer, and MySQL or MariaDB.
 
 Backend:
 ```bash
@@ -43,7 +43,7 @@ Backend: http://localhost:5002
 Create a `.env` file in the `backend` folder:
 ```
 PORT=5002
-JWT_SECRET=a_long_random_text
+JWT_SECRET=at_least_32_random_characters
 NODE_ENV=development
 DB_HOST=localhost
 DB_PORT=3306
@@ -53,7 +53,7 @@ DB_NAME=uptime_checker
 APP_URL=http://localhost:3002
 ```
 
-`APP_URL` is the address of the frontend. Alert emails use it for their "View monitor" link; without it they have no link. See `backend/.env.example` for the scheduler settings.
+`APP_URL` is the address of the frontend. Alert emails use it for their "View monitor" link; without it they have no link. The app does not start without a `JWT_SECRET` of at least 32 characters. See `backend/.env.example` for all settings, including `ENCRYPTION_KEY` and the scheduler.
 
 ### 4. Accounts
 
