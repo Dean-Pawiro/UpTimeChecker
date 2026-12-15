@@ -2,7 +2,7 @@
 
 Versions follow [semantic versioning](https://semver.org): patch for fixes, minor for features, major for breaking changes.
 
-## 1.2.0 (unreleased)
+## 1.2.0 (2026-12-15)
 
 ### Added
 - Deleting a monitor and clearing its logs ask for confirmation first.
