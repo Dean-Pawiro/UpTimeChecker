@@ -2,7 +2,7 @@
 
 Versions follow [semantic versioning](https://semver.org): patch for fixes, minor for features, major for breaking changes.
 
-## 1.3.0 (unreleased)
+## 1.3.0 (2026-12-15)
 
 ### Added
 - A Clients tab with each client's contact details and monitors, including their status and uptime over the last 30 days. You can search, add, edit and delete clients, and add a monitor for a client.
