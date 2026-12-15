@@ -1,5 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router';
 import { formatDateTime } from '../utils/format';
+import StatusBadge from './StatusBadge';
 
 const STORAGE_KEY = 'dismissedOutages';
 
@@ -16,14 +18,15 @@ const readDismissed = () => {
 const outageKey = (monitor) => `${monitor.id}@${monitor.currentStatusSinceAt}`;
 
 const BellIcon = () => (
-  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#e8f0ff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" />
     <path d="M13.73 21a2 2 0 0 1-3.46 0" />
   </svg>
 );
 
 // Sites that are down now and were not dismissed yet.
-const NotificationBell = ({ monitors, onOpenMonitor }) => {
+const NotificationBell = ({ monitors }) => {
+  const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [dismissed, setDismissed] = useState(readDismissed);
   const containerRef = useRef(null);
@@ -36,8 +39,15 @@ const NotificationBell = ({ monitors, onOpenMonitor }) => {
     const closeOnOutsideClick = (e) => {
       if (!containerRef.current?.contains(e.target)) setOpen(false);
     };
+    const closeOnEscape = (e) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
     document.addEventListener('mousedown', closeOnOutsideClick);
-    return () => document.removeEventListener('mousedown', closeOnOutsideClick);
+    document.addEventListener('keydown', closeOnEscape);
+    return () => {
+      document.removeEventListener('mousedown', closeOnOutsideClick);
+      document.removeEventListener('keydown', closeOnEscape);
+    };
   }, [open]);
 
   const dismiss = (list) => {
@@ -50,12 +60,12 @@ const NotificationBell = ({ monitors, onOpenMonitor }) => {
 
   const openOutage = (monitor) => {
     dismiss([monitor]);
-    onOpenMonitor(monitor.id);
+    navigate(`/monitors/${monitor.id}`);
   };
 
   return (
     <div ref={containerRef} className="notif">
-      <button type="button" className="notif-bell" onClick={() => setOpen(!open)} aria-label="Notifications" aria-expanded={open}>
+      <button type="button" className="btn icon notif-bell" onClick={() => setOpen(!open)} aria-label={`Notifications: ${outages.length} new`} aria-expanded={open}>
         <BellIcon />
         {outages.length > 0 && <span className="notif-count">{outages.length}</span>}
       </button>
@@ -63,14 +73,14 @@ const NotificationBell = ({ monitors, onOpenMonitor }) => {
         <div className="notif-menu">
           <div className="notif-menu-head">
             <span>Notifications</span>
-            <button type="button" className="btn small" onClick={() => dismiss(outages)}>Clear All</button>
+            <button type="button" className="btn" onClick={() => dismiss(outages)} disabled={outages.length === 0}>Clear all</button>
           </div>
           {outages.length === 0 && <div className="notif-empty">No new notifications</div>}
           {outages.map((monitor) => (
             <button type="button" key={monitor.id} className="notif-item" onClick={() => openOutage(monitor)}>
               <strong>{monitor.name || monitor.url}</strong>
-              <span>Status: DOWN</span>
-              <small>{formatDateTime(monitor.currentStatusSinceAt)}</small>
+              <span><StatusBadge status="DOWN" /></span>
+              <span className="subtext">Since {formatDateTime(monitor.currentStatusSinceAt)}</span>
             </button>
           ))}
         </div>

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { createClient, updateClient } from '../../api/clients';
 import { EMPTY_CLIENT } from '../../utils/clients';
+import ErrorMessage from '../ui/ErrorMessage';
 import ClientFields from './ClientFields';
 
 // Without a `client` the form adds a new one.
@@ -29,16 +30,16 @@ const ClientForm = ({ client, onSaved, onCancel }) => {
   };
 
   return (
-    <form className="monitor-form" onSubmit={handleSubmit}>
+    <form className="form" onSubmit={handleSubmit}>
       <ClientFields client={values} onChange={setValues} />
       <div className="form-row">
         <label htmlFor="clientNotes">Notes (optional, not shown to the client)</label>
         <textarea id="clientNotes" rows={3} value={values.notes} onChange={(e) => setValues({ ...values, notes: e.target.value })} maxLength={5000} />
       </div>
-      {error && <div className="alert error">{error}</div>}
-      <div className="monitor-actions">
-        <button className="btn primary" type="submit" disabled={saving}>{client ? 'Update' : 'Add Client'}</button>
-        <button className="btn ghost" type="button" onClick={onCancel}>Cancel</button>
+      <ErrorMessage message={error} />
+      <div className="actions">
+        <button className="btn primary" type="submit" disabled={saving}>{client ? 'Save client' : 'Add client'}</button>
+        <button className="btn" type="button" onClick={onCancel}>Cancel</button>
       </div>
     </form>
   );

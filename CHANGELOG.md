@@ -2,6 +2,27 @@
 
 Versions follow [semantic versioning](https://semver.org): patch for fixes, minor for features, major for breaking changes.
 
+## 2.0.0 (unreleased)
+
+### Added
+- Every page has its own address, such as `/#/monitors/4`. The back button works, and reloading keeps you on the same page. Links in older alert emails still work.
+- A menu button on phones and small screens.
+- Removing someone's access to a monitor, deleting a user, a monitor, a client or all checks asks for confirmation in the app's own window, which names what is deleted.
+- Short messages after saving, adding, deleting or sending. Errors stay on the page until they are solved.
+- Every list shows when it is loading, empty or failed. Failed lists have a "Try again" button.
+- Point at the response time chart, or use the arrow keys, to read each check.
+
+### Changed
+- New design for all pages, with one set of colours, sizes and fonts in `frontend/src/styles/tokens.css`.
+- Up, down and unknown always have an icon, text or shape as well as a colour.
+- The dashboard shows monitors with a problem first.
+- Alert recipients are chosen with checkboxes instead of Ctrl and click.
+- The app can be used with only the keyboard, and buttons are larger on touch screens.
+
+### Fixed
+- The login page flashed after reloading while logged in.
+- Lists said there was nothing while they were still loading.
+
 ## 1.3.0 (2026-12-15)
 
 ### Added

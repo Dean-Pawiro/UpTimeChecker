@@ -1,66 +1,87 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { addUser, deleteUser, listUsers, updateUserRole } from '../api/auth';
 import PageLayout from '../components/PageLayout';
+import PasswordField from '../components/PasswordField';
+import ConfirmDialog from '../components/ui/ConfirmDialog';
+import ErrorMessage from '../components/ui/ErrorMessage';
+import Loading from '../components/ui/Loading';
+import SelectField from '../components/ui/SelectField';
+import TextField from '../components/ui/TextField';
 import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
 
 const PROTECTED_EMAIL = 'dean@bitdynamics.sr';
 const EMPTY_USER = { name: '', email: '', password: '', role: 'user' };
+const ROLES = [['user', 'User'], ['admin', 'Admin']];
 
-const RoleOptions = () => (
-  <>
-    <option value="user">User</option>
-    <option value="admin">Admin</option>
-  </>
-);
-
-// `onAdd` resolves to true once the user was added.
-const AddUserForm = ({ busy, onAdd }) => {
+const AddUserForm = ({ onAdded, onCancel }) => {
   const [values, setValues] = useState(EMPTY_USER);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
 
   const handleChange = (e) => setValues({ ...values, [e.target.name]: e.target.value });
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (await onAdd(values)) setValues(EMPTY_USER);
+    setError('');
+    setSaving(true);
+    try {
+      await addUser(values);
+      onAdded(values);
+    } catch (err) {
+      setError(err.message);
+      setSaving(false);
+    }
   };
 
+  const field = { onChange: handleChange, autoComplete: 'off', required: true };
   return (
-    <form className="monitor-form" onSubmit={handleSubmit}>
-      <div className="form-row">
-        <label htmlFor="newUserName">Name</label>
-        <input id="newUserName" name="name" type="text" value={values.name} onChange={handleChange} autoComplete="off" required />
-      </div>
-      <div className="form-row">
-        <label htmlFor="newUserEmail">Email</label>
-        <input id="newUserEmail" name="email" type="email" value={values.email} onChange={handleChange} autoComplete="off" required />
-      </div>
-      <div className="form-row">
-        <label htmlFor="newUserPassword">Password (at least 10 characters)</label>
-        <input id="newUserPassword" name="password" type="password" value={values.password} onChange={handleChange} autoComplete="new-password" minLength={10} required />
-      </div>
-      <div className="form-row">
-        <label htmlFor="newUserRole">Role</label>
-        <select id="newUserRole" name="role" value={values.role} onChange={handleChange}>
-          <RoleOptions />
-        </select>
-      </div>
-      <div className="monitor-actions">
-        <button className="btn primary" type="submit" disabled={busy}>{busy ? 'Saving...' : 'Add User'}</button>
+    <form className="form" onSubmit={handleSubmit}>
+      <TextField {...field} id="newUserName" name="name" label="Name" value={values.name} />
+      <TextField {...field} id="newUserEmail" name="email" label="Email" type="email" value={values.email} />
+      <PasswordField {...field} id="newUserPassword" name="password" label="Password (at least 10 characters)" value={values.password} autoComplete="new-password" minLength={10} />
+      <SelectField id="newUserRole" name="role" label="Role" options={ROLES} value={values.role} onChange={handleChange} />
+      <p className="subtext">Give them their password yourself: no email is sent.</p>
+      <ErrorMessage message={error} />
+      <div className="actions">
+        <button className="btn primary" type="submit" disabled={saving}>{saving ? 'Saving...' : 'Add user'}</button>
+        <button className="btn" type="button" onClick={onCancel}>Cancel</button>
       </div>
     </form>
   );
 };
 
-const UserManagement = ({ onNavigate }) => {
+const UserRow = ({ user, isSelf, onRoleChange, onDelete }) => (
+  <div className="row">
+    <div className="row-main">
+      <p className="row-title">{user.name}{isSelf && ' (you)'}</p>
+      <p className="subtext">{user.email} • since {new Date(user.createdAt).toLocaleDateString()}</p>
+    </div>
+    {user.email === PROTECTED_EMAIL ? (
+      <p className="subtext">{user.role === 'admin' ? 'Admin' : 'User'}, protected account</p>
+    ) : (
+      <div className="actions">
+        <select className="input" aria-label={`Role of ${user.email}`} value={user.role} onChange={(e) => onRoleChange(e.target.value)}>
+          {ROLES.map(([role, label]) => <option key={role} value={role}>{label}</option>)}
+        </select>
+        <button type="button" onClick={onDelete} className="btn danger">Delete</button>
+      </div>
+    )}
+  </div>
+);
+
+const UserManagement = () => {
   const { user: currentUser } = useAuth();
-  const [users, setUsers] = useState([]);
-  const [busy, setBusy] = useState(false);
+  const showToast = useToast();
+  const [users, setUsers] = useState(null);
+  const [adding, setAdding] = useState(false);
+  const [deleting, setDeleting] = useState(null);
   const [error, setError] = useState('');
-  const [success, setSuccess] = useState('');
 
   const loadUsers = useCallback(async () => {
     try {
       setUsers(await listUsers());
+      setError('');
     } catch (err) {
       setError(err.message);
     }
@@ -70,99 +91,66 @@ const UserManagement = ({ onNavigate }) => {
     loadUsers();
   }, [loadUsers]);
 
-  const run = async (action, successMessage) => {
-    setBusy(true);
-    setError('');
-    setSuccess('');
+  const handleAdded = (user) => {
+    setAdding(false);
+    showToast(`${user.email} added`);
+    loadUsers();
+  };
+
+  const handleRoleChange = async (user, role) => {
     try {
-      await action();
-      setSuccess(successMessage);
+      await updateUserRole(user.id, role);
+      showToast(`${user.email} is now ${role}`);
       await loadUsers();
-      return true;
     } catch (err) {
       setError(err.message);
-      return false;
-    } finally {
-      setBusy(false);
     }
   };
 
-  const handleAdd = (newUser) => (
-    run(() => addUser(newUser), 'User added. Give them their password yourself: no email is sent.')
-  );
-
-  const handleDelete = (user) => {
-    if (window.confirm(`Are you sure you want to delete ${user.email}?`)) {
-      run(() => deleteUser(user.id), 'User deleted successfully');
-    }
+  const handleDelete = async () => {
+    await deleteUser(deleting.id);
+    showToast(`${deleting.email} deleted`);
+    setDeleting(null);
+    await loadUsers();
   };
 
   return (
     <PageLayout
-      current="users"
-      onNavigate={onNavigate}
-      title="User Management"
-      subtitle="Manage platform users and admin access"
-      className="user-management"
+      title="Users"
+      subtitle="Who can log in"
+      actions={!adding && <button type="button" className="btn primary" onClick={() => setAdding(true)}>Add user</button>}
     >
-      {error && <div className="alert error">{error}</div>}
-      {success && <div className="alert success">{success}</div>}
+      <ErrorMessage message={error} onRetry={loadUsers} />
+
+      {adding && (
+        <section className="panel">
+          <div className="panel-head"><h2>Add user</h2></div>
+          <AddUserForm onAdded={handleAdded} onCancel={() => setAdding(false)} />
+        </section>
+      )}
 
       <section className="panel">
-        <div className="panel-head">
-          <h2>Add User</h2>
+        <div className="panel-head"><h2>All users{users && ` (${users.length})`}</h2></div>
+        {!users && !error && <Loading label="Loading users..." />}
+        {users?.length === 0 && <p className="empty">No users found.</p>}
+        <div className="rows">
+          {users?.map((user) => (
+            <UserRow
+              key={user.id}
+              user={user}
+              isSelf={user.id === currentUser.id}
+              onRoleChange={(role) => handleRoleChange(user, role)}
+              onDelete={() => setDeleting(user)}
+            />
+          ))}
         </div>
-        <AddUserForm busy={busy} onAdd={handleAdd} />
       </section>
 
-      <div className="users-table-container panel">
-        <table className="users-table">
-          <thead>
-            <tr>
-              <th>Name</th>
-              <th>Email</th>
-              <th>Role</th>
-              <th>Created</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {users.length === 0 && (
-              <tr>
-                <td colSpan="5" className="empty-message">No users found</td>
-              </tr>
-            )}
-            {users.map((user) => (
-              <tr key={user.id} className={user.id === currentUser.id ? 'current-user' : ''}>
-                <td>{user.name}</td>
-                <td>{user.email}</td>
-                <td><span className={`role-badge role-${user.role}`}>{user.role}</span></td>
-                <td>{new Date(user.createdAt).toLocaleDateString()}</td>
-                <td className="actions">
-                  {user.email === PROTECTED_EMAIL ? (
-                    <span className="protected-account">Protected Account</span>
-                  ) : (
-                    <>
-                      <select
-                        aria-label={`Role of ${user.email}`}
-                        value={user.role}
-                        onChange={(e) => run(() => updateUserRole(user.id, e.target.value), 'User role updated successfully')}
-                        disabled={busy}
-                        className="role-select"
-                      >
-                        <RoleOptions />
-                      </select>
-                      <button type="button" onClick={() => handleDelete(user)} disabled={busy} className="btn-delete">
-                        Delete
-                      </button>
-                    </>
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      {deleting && (
+        <ConfirmDialog title={`Delete ${deleting.name}?`} confirmLabel="Delete user" onConfirm={handleDelete} onClose={() => setDeleting(null)}>
+          <p>{deleting.email} can no longer log in.</p>
+        </ConfirmDialog>
+      )}
     </PageLayout>
   );
 };

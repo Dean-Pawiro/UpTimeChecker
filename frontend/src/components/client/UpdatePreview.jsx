@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { previewUpdate } from '../../api/clientUpdates';
+import ErrorMessage from '../ui/ErrorMessage';
 
 const TYPING_PAUSE_MS = 300;
 
@@ -30,9 +31,9 @@ const UpdatePreview = ({ clientId, update }) => {
 
   return (
     <section className="panel">
-      <h2>Preview</h2>
+      <div className="panel-head"><h2>Preview</h2></div>
       <p className="subtext">Subject: {preview.subject}</p>
-      {error && <div className="alert error">{error}</div>}
+      <ErrorMessage message={error} />
       <iframe className="email-preview" title="Email preview" sandbox="" srcDoc={preview.html} />
     </section>
   );

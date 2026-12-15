@@ -1,18 +1,12 @@
 import React, { useEffect, useState } from 'react';
+import { Link } from 'react-router';
 import { getClient } from '../../api/clients';
 import { LANGUAGE_LABELS } from '../../utils/clients';
+import DetailList from '../ui/DetailList';
+import ErrorMessage from '../ui/ErrorMessage';
+import Loading from '../ui/Loading';
 
-const ClientDetails = ({ client }) => (
-  <div className="log-meta-grid">
-    {client.website && <p className="subtext">Website or company: {client.website}</p>}
-    <p className="subtext">Contact: {client.name}</p>
-    <p className="subtext">Email: {client.email}</p>
-    {client.cc && <p className="subtext">CC: {client.cc}</p>}
-    <p className="subtext">Email language: {LANGUAGE_LABELS[client.language]}</p>
-  </div>
-);
-
-const ClientPanel = ({ clientId, onOpenClients }) => {
+const ClientPanel = ({ clientId }) => {
   const [client, setClient] = useState(null);
   const [error, setError] = useState('');
 
@@ -27,14 +21,24 @@ const ClientPanel = ({ clientId, onOpenClients }) => {
 
   return (
     <section className="panel">
-      <div className="panel-head split">
+      <div className="panel-head">
         <h2>Client</h2>
-        <button type="button" className="btn" onClick={onOpenClients}>All clients</button>
+        <Link to="/clients" className="btn">All clients</Link>
       </div>
-      {error && <div className="alert error">{error}</div>}
-      {!clientId && <p className="subtext">This monitor has no client yet. Use Edit Monitor to choose one.</p>}
-      {clientId && !client && !error && <p className="subtext">Loading...</p>}
-      {client && <ClientDetails client={client} />}
+      <ErrorMessage message={error} />
+      {!clientId && <p className="empty">This monitor has no client yet. Choose one with Edit monitor.</p>}
+      {clientId && !client && !error && <Loading label="Loading client..." />}
+      {client && (
+        <DetailList
+          items={[
+            ['Website or company', client.website],
+            ['Contact', client.name],
+            ['Email', client.email],
+            ['CC', client.cc],
+            ['Email language', LANGUAGE_LABELS[client.language]],
+          ]}
+        />
+      )}
     </section>
   );
 };

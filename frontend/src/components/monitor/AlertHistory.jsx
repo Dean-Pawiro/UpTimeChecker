@@ -2,6 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { listAlerts } from '../../api/monitors';
 import { formatDateTime } from '../../utils/format';
 import StatusBadge from '../StatusBadge';
+import ErrorMessage from '../ui/ErrorMessage';
+import Loading from '../ui/Loading';
 
 const RESULT_LABELS = { sent: 'Sent', failed: 'Failed', skipped: 'Not sent' };
 
@@ -19,13 +21,13 @@ const AlertHistory = ({ monitorId }) => {
     return () => { isCurrent = false; };
   }, [monitorId]);
 
-  if (error) return <div className="alert error">{error}</div>;
-  if (!alerts) return <p className="subtext">Loading alert history...</p>;
-  if (alerts.length === 0) return <p className="subtext">No alerts yet.</p>;
+  if (error) return <ErrorMessage message={error} />;
+  if (!alerts) return <Loading label="Loading alerts..." />;
+  if (alerts.length === 0) return <p className="empty">No alerts yet.</p>;
 
   return (
-    <div className="logs-table-wrap">
-      <table className="logs-table">
+    <div className="table-wrap">
+      <table className="table">
         <thead>
           <tr>
             <th>Time</th>
@@ -38,7 +40,7 @@ const AlertHistory = ({ monitorId }) => {
         <tbody>
           {alerts.map((alert) => (
             <tr key={alert.id}>
-              <td>{formatDateTime(alert.attemptedAt)}</td>
+              <td className="time">{formatDateTime(alert.attemptedAt)}</td>
               <td><StatusBadge status={alert.alertType} /></td>
               <td>{alert.recipientEmail || '-'}</td>
               <td>{RESULT_LABELS[alert.result] || alert.result}</td>

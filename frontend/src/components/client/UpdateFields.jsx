@@ -1,18 +1,13 @@
 import React from 'react';
-import { LANGUAGE_LABELS } from '../../utils/clients';
+import { LANGUAGE_OPTIONS } from '../../utils/clients';
 import { monthLabel, recentMonths } from '../../utils/months';
+import SelectField from '../ui/SelectField';
+import TextField from '../ui/TextField';
 
-const TextField = ({ name, label, values, onChange, ...input }) => (
+const TextArea = ({ id, label, ...textareaProps }) => (
   <div className="form-row">
-    <label htmlFor={name}>{label}</label>
-    <input id={name} type="text" maxLength={255} value={values[name]} onChange={(e) => onChange(name, e.target.value)} {...input} />
-  </div>
-);
-
-const TextArea = ({ name, label, values, onChange }) => (
-  <div className="form-row">
-    <label htmlFor={name}>{label}</label>
-    <textarea id={name} rows={2} maxLength={2000} value={values[name]} onChange={(e) => onChange(name, e.target.value)} required />
+    <label htmlFor={id}>{label}</label>
+    <textarea id={id} rows={2} maxLength={2000} required {...textareaProps} />
   </div>
 );
 
@@ -36,45 +31,31 @@ const sslHint = (ssl) => {
 };
 
 const UpdateFields = ({ values, onChange, ssl }) => {
-  const field = { values, onChange };
+  const field = (name) => ({ id: name, value: values[name], onChange: (e) => onChange(name, e.target.value) });
+  const status = { values, onChange };
   return (
     <>
-      <TextField name="to" label="To" type="email" required {...field} />
-      <TextField name="cc" label="CC (separated by commas)" type="email" multiple maxLength={2000} {...field} />
-      <div className="field-pair">
-        <TextField name="greetingName" label="Greeting name" required {...field} />
-        <div className="form-row">
-          <label htmlFor="language">Language</label>
-          <select id="language" value={values.language} onChange={(e) => onChange('language', e.target.value)}>
-            {Object.entries(LANGUAGE_LABELS).map(([code, label]) => <option key={code} value={code}>{label}</option>)}
-          </select>
-        </div>
-        <div className="form-row">
-          <label htmlFor="month">Month</label>
-          <select id="month" value={values.month} onChange={(e) => onChange('month', e.target.value)}>
-            {recentMonths().map((month) => <option key={month} value={month}>{monthLabel(month, values.language)}</option>)}
-          </select>
-        </div>
-        <TextField name="visitors" label="Visitors" maxLength={50} placeholder="1.234" required {...field} />
-        <div>
-          <TextField name="sslExpiry" label="SSL expiry date" maxLength={50} required {...field} />
-          <p className="monitor-meta">{sslHint(ssl)}</p>
-        </div>
-        <TextField name="hours" label="Time spent (hours)" type="number" min="0" max="1000" step="0.25" required {...field} />
+      <TextField {...field('to')} label="To" type="email" maxLength={255} required />
+      <TextField {...field('cc')} label="CC (separated by commas)" type="email" multiple maxLength={2000} />
+      <div className="field-group">
+        <TextField {...field('greetingName')} label="Greeting name" maxLength={255} required />
+        <SelectField {...field('language')} label="Language" options={LANGUAGE_OPTIONS} />
+        <SelectField {...field('month')} label="Month" options={recentMonths().map((month) => [month, monthLabel(month, values.language)])} />
+        <TextField {...field('visitors')} label="Visitors" maxLength={50} placeholder="1.234" required />
+        <TextField {...field('sslExpiry')} label="SSL expiry date" hint={sslHint(ssl)} maxLength={50} required />
+        <TextField {...field('hours')} label="Time spent (hours)" type="number" min="0" max="1000" step="0.25" required />
       </div>
-      <TextArea name="changes" label="Changes this month" {...field} />
-      <TextArea name="recommendation" label="Recommendation" {...field} />
-      <StatusField name="security" label="Security" {...field} />
-      <StatusField name="backup" label="Backup" {...field} />
-      <StatusField name="updates" label="Updates" {...field} />
-      <div className="form-row checkbox-row">
-        <label>
-          <input type="checkbox" checked={values.includeUptime} onChange={(e) => onChange('includeUptime', e.target.checked)} />
-          Add a row with the uptime of this month
-        </label>
-      </div>
+      <TextArea {...field('changes')} label="Changes this month" />
+      <TextArea {...field('recommendation')} label="Recommendation" />
+      <StatusField name="security" label="Security" {...status} />
+      <StatusField name="backup" label="Backup" {...status} />
+      <StatusField name="updates" label="Updates" {...status} />
+      <label className="check-row">
+        <input type="checkbox" checked={values.includeUptime} onChange={(e) => onChange('includeUptime', e.target.checked)} />
+        Add a row with the uptime of this month
+      </label>
       {values.includeUptime && (
-        <TextField name="uptime" label="Uptime this month" maxLength={50} placeholder="99.9%" required {...field} />
+        <TextField {...field('uptime')} label="Uptime this month" maxLength={50} placeholder="99.9%" required />
       )}
     </>
   );

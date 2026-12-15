@@ -1,6 +1,7 @@
 import React from 'react';
 import { useClients } from '../../hooks/useClients';
 import { clientLabel, EMPTY_CLIENT } from '../../utils/clients';
+import ErrorMessage from '../ui/ErrorMessage';
 import ClientFields from './ClientFields';
 
 const NEW_CLIENT = 'new';
@@ -35,7 +36,7 @@ const ClientPicker = ({ value, onChange, currentClientId, allowNone }) => {
           <option value={NEW_CLIENT}>+ New client</option>
           {options.map((client) => <option key={client.id} value={client.id}>{clientLabel(client)}</option>)}
         </select>
-        {error && <p className="alert error">{error}</p>}
+        <ErrorMessage message={error} />
       </div>
       {value.client && <ClientFields client={value.client} onChange={(client) => onChange({ client })} />}
     </>

@@ -15,3 +15,6 @@ export const formatDateTime = (value) => (value ? new Date(value).toLocaleString
 
 // The value of a date input: YYYY-MM-DD.
 export const toDateInput = (date) => date.toISOString().slice(0, 10);
+
+// For example "1 minute" or "5 minutes".
+export const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`;

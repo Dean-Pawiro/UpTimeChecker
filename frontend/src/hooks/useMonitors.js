@@ -3,9 +3,9 @@ import { listMonitors } from '../api/monitors';
 
 const REFRESH_MS = 60 * 1000;
 
-// Every monitor this user can see, refreshed each minute.
+// Every monitor this user can see, or null while loading. Refreshed each minute.
 export function useMonitors() {
-  const [monitors, setMonitors] = useState([]);
+  const [monitors, setMonitors] = useState(null);
   const [error, setError] = useState('');
 
   const reload = useCallback(async () => {

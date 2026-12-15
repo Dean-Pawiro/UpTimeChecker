@@ -1,39 +1,40 @@
 import React from 'react';
 import StatusBadge from '../StatusBadge';
+import Dialog from '../ui/Dialog';
+import ErrorMessage from '../ui/ErrorMessage';
+import Loading from '../ui/Loading';
 
-// `logs` is null while loading.
+// `logs` is missing while loading.
 const LogsModal = ({ title, logs, error, onClose }) => (
-  <div className="calendar-modal-bg" onClick={onClose}>
-    <div className="calendar-modal" role="dialog" aria-label={title} onClick={(e) => e.stopPropagation()}>
-      <button type="button" className="close-btn" aria-label="Close" onClick={onClose}>&times;</button>
-      <h3>{title}</h3>
-      {error && <div className="alert error">{error}</div>}
-      {!error && !logs && <p className="subtext">Loading logs...</p>}
-      {logs?.length === 0 && <p className="subtext">No logs for this period.</p>}
-      {logs?.length > 0 && (
-        <table>
+  <Dialog title={title} onClose={onClose}>
+    <ErrorMessage message={error} />
+    {!error && !logs && <Loading label="Loading checks..." />}
+    {logs?.length === 0 && <p className="empty">No checks in this period.</p>}
+    {logs?.length > 0 && (
+      <div className="table-wrap">
+        <table className="table">
           <thead>
             <tr>
               <th>Time</th>
               <th>Status</th>
-              <th>Response (ms)</th>
-              <th>Error</th>
+              <th>Response</th>
+              <th>Message</th>
             </tr>
           </thead>
           <tbody>
             {logs.map((log) => (
               <tr key={log.id}>
-                <td>{new Date(log.checkedAt).toLocaleTimeString()}</td>
+                <td className="time">{new Date(log.checkedAt).toLocaleTimeString()}</td>
                 <td><StatusBadge status={log.status} /></td>
-                <td>{log.responseTimeMs ?? '-'}</td>
+                <td className="time">{log.responseTimeMs === null ? '-' : `${log.responseTimeMs} ms`}</td>
                 <td>{log.error || '-'}</td>
               </tr>
             ))}
           </tbody>
         </table>
-      )}
-    </div>
-  </div>
+      </div>
+    )}
+  </Dialog>
 );
 
 export default LogsModal;

@@ -35,12 +35,8 @@ export function useMonitorDetails(monitorId) {
   }, [monitorId, period]);
 
   const clearLogs = async () => {
-    try {
-      await clearMonitorLogs(monitorId);
-      setPeriod((current) => ({ ...current }));
-    } catch (err) {
-      setError(err.message);
-    }
+    await clearMonitorLogs(monitorId);
+    setPeriod((current) => ({ ...current }));
   };
 
   const setMonitor = useCallback((monitor) => {

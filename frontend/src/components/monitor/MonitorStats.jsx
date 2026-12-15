@@ -1,29 +1,24 @@
 import React from 'react';
 import { formatDuration } from '../../utils/format';
+import Stat from '../Stat';
+import StatusBadge from '../StatusBadge';
 
-const STATUS_CLASS = { UP: 'good', DOWN: 'bad' };
-
-const Stat = ({ title, className = '', children }) => (
-  <article className="stat-card">
-    <h3>{title}</h3>
-    <p className={`stat-number ${className}`}>{children}</p>
-  </article>
-);
-
-const MonitorStats = ({ monitor, summary }) => (
-  <section className="stats-grid">
-    <Stat title="Current Status" className={STATUS_CLASS[monitor.currentStatus]}>{monitor.currentStatus}</Stat>
-    <Stat title="Availability">{summary.availability}%</Stat>
-    <Stat title="Downtime">{summary.totalChecks > 0 ? (100 - summary.availability).toFixed(2) : 0}%</Stat>
-    <Stat title="Last Response">{monitor.lastResponseTimeMs === null ? 'N/A' : `${monitor.lastResponseTimeMs} ms`}</Stat>
-    <Stat title="Tracked Up Time">{formatDuration(summary.upDurationMs)}</Stat>
-    <Stat title="Tracked Down Time">{formatDuration(summary.downDurationMs)}</Stat>
-    <Stat title="Current State For">
-      {monitor.currentStatusSinceAt
-        ? formatDuration(Date.now() - new Date(monitor.currentStatusSinceAt).getTime())
-        : 'N/A'}
-    </Stat>
-  </section>
-);
+const MonitorStats = ({ monitor, summary }) => {
+  const hasChecks = summary.totalChecks > 0;
+  return (
+    <section className="stats" aria-label="Key figures">
+      <Stat title="Status now"><StatusBadge status={monitor.currentStatus} /></Stat>
+      <Stat title="For">
+        {monitor.currentStatusSinceAt
+          ? formatDuration(Date.now() - new Date(monitor.currentStatusSinceAt).getTime())
+          : '-'}
+      </Stat>
+      <Stat title="Uptime">{hasChecks ? `${summary.availability}%` : '-'}</Stat>
+      <Stat title="Time up">{formatDuration(summary.upDurationMs)}</Stat>
+      <Stat title="Time down">{formatDuration(summary.downDurationMs)}</Stat>
+      <Stat title="Last response">{monitor.lastResponseTimeMs === null ? '-' : `${monitor.lastResponseTimeMs} ms`}</Stat>
+    </section>
+  );
+};
 
 export default MonitorStats;

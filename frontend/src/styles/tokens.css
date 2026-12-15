@@ -1,0 +1,70 @@
+/* The only place with colours, sizes and fonts. Everything else uses these names. */
+:root {
+  color-scheme: dark;
+
+  /* Surfaces, from back to front */
+  --color-background: #0b1220;
+  --color-surface: #131c2e;
+  --color-surface-raised: #1b2740;
+  --color-input: #0d1526;
+  --color-border: #2c3a55;
+  --color-border-strong: #64748b;
+  --color-overlay: rgb(4 8 16 / 0.72);
+
+  /* Text */
+  --color-text: #f1f5f9;
+  --color-text-muted: #b6c2d6;
+  --color-link: #8ab4ff;
+
+  /* Actions */
+  --color-primary: #2563eb;
+  --color-primary-hover: #1d4ed8;
+  --color-danger: #b91c1c;
+  --color-danger-hover: #991b1b;
+  --color-on-action: #ffffff;
+  --color-focus: #93c5fd;
+
+  /* Status: the colour always comes with an icon, a shape or text */
+  --color-up: #4ade80;
+  --color-up-background: #12301f;
+  --color-down: #fca5a5;
+  --color-down-mark: #ef4444;
+  --color-down-background: #3b1720;
+  --color-warning: #fcd34d;
+  --color-warning-background: #372a0c;
+  --color-unknown: #cbd5e1;
+  --color-unknown-mark: #64748b;
+  --color-unknown-background: #263349;
+
+  /* The line of the response time chart */
+  --color-chart: #3b82f6;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+
+  --radius-small: 6px;
+  --radius: 8px;
+  --radius-large: 12px;
+  --radius-round: 999px;
+
+  --font: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+  --text-small: 0.8125rem;
+  --text-body: 0.9375rem;
+  --text-large: 1.125rem;
+  --text-title: 1.5rem;
+  --text-figure: 1.75rem;
+
+  --control-height: 40px;
+  --nav-width: 232px;
+  --shadow: 0 12px 32px rgb(0 0 0 / 0.45);
+  --transition: 150ms ease-out;
+}
+
+/* Easier to hit with a finger */
+@media (pointer: coarse) {
+  :root { --control-height: 44px; }
+}

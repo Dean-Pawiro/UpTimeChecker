@@ -7,3 +7,6 @@ dist/
 # Holds client contact details or internal notes. This repo is public: never commit.
 docs/MonthlyWebsiteUpdateTemplate.html
 UPDATE-v2.md
+
+# Local Claude Code files and design tools.
+.claude/

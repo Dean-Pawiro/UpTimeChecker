@@ -1,0 +1,30 @@
+*,
+*::before,
+*::after { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--color-background);
+  color: var(--color-text);
+  font: var(--text-body) / 1.5 var(--font);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, p, ul { margin: 0; }
+h1 { font-size: var(--text-title); line-height: 1.25; }
+h2 { font-size: var(--text-large); line-height: 1.35; }
+h3 { font-size: var(--text-body); }
+h1, h2, h3 { text-wrap: balance; }
+
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+button:disabled { cursor: not-allowed; opacity: 0.6; }
+a { color: var(--color-link); }
+
+:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+/* Headings get the focus after opening a page, for screen readers only. */
+h1:focus { outline: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}

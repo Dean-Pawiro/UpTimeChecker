@@ -1,82 +1,78 @@
 import React, { useEffect, useState } from 'react';
 import { setAlertRecipients } from '../../api/monitors';
+import { useToast } from '../../context/ToastContext';
 import { formatDateTime } from '../../utils/format';
+import DetailList from '../ui/DetailList';
+import ErrorMessage from '../ui/ErrorMessage';
 import AlertHistory from './AlertHistory';
 
 const RecipientForm = ({ monitor, people, onMonitorChange }) => {
-  const [selectedIds, setSelectedIds] = useState(monitor.alertRecipientUserIds.map(String));
-  const [message, setMessage] = useState('');
+  const showToast = useToast();
+  const [selectedIds, setSelectedIds] = useState(monitor.alertRecipientUserIds);
   const [error, setError] = useState('');
 
   useEffect(() => {
-    setSelectedIds(monitor.alertRecipientUserIds.map(String));
+    setSelectedIds(monitor.alertRecipientUserIds);
   }, [monitor.alertRecipientUserIds]);
 
-  const save = async () => {
+  const toggle = (id) => setSelectedIds((current) => (
+    current.includes(id) ? current.filter((other) => other !== id) : [...current, id]
+  ));
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
     setError('');
-    setMessage('');
     if (selectedIds.length === 0) {
-      setError('Please select at least one recipient');
+      setError('Choose at least one person');
       return;
     }
     try {
-      onMonitorChange(await setAlertRecipients(monitor.id, selectedIds.map(Number)));
-      setMessage('Alert recipient updated');
+      onMonitorChange(await setAlertRecipients(monitor.id, selectedIds));
+      showToast('Alert recipients saved');
     } catch (err) {
       setError(err.message);
     }
   };
 
   return (
-    <>
-      {error && <div className="alert error">{error}</div>}
-      {message && <div className="alert success">{message}</div>}
-      <div className="logs-filter-row">
-        <div className="form-row">
-          <label htmlFor="alertRecipientUserIds">Alert Recipient Users</label>
-          <select
-            id="alertRecipientUserIds"
-            multiple
-            value={selectedIds}
-            onChange={(e) => setSelectedIds(Array.from(e.target.selectedOptions, (option) => option.value))}
-          >
-            {people.map((person) => (
-              <option key={person.id} value={String(person.id)}>
-                {person.name || person.email} ({person.email})
-              </option>
-            ))}
-          </select>
-          <p className="subtext">Hold Ctrl (or Cmd) to select multiple users. With nobody selected, alerts go to the owner.</p>
-        </div>
-        <div className="monitor-actions">
-          <button type="button" className="btn primary" onClick={save}>Save Recipient</button>
-        </div>
+    <form className="form" onSubmit={handleSubmit}>
+      <fieldset className="choices">
+        <legend>Who gets the alerts? If nobody was ever chosen, the owner does.</legend>
+        {people.map((person) => (
+          <label key={person.id}>
+            <input type="checkbox" checked={selectedIds.includes(person.id)} onChange={() => toggle(person.id)} />
+            {person.name || person.email} ({person.email})
+          </label>
+        ))}
+      </fieldset>
+      <ErrorMessage message={error} />
+      <div className="actions">
+        <button type="submit" className="btn primary">Save recipients</button>
       </div>
-    </>
+    </form>
   );
 };
 
 const AlertPanel = ({ monitor, people, onMonitorChange }) => (
   <section className="panel">
-    <div className="panel-head split">
-      <h2>Email Alert Status</h2>
-    </div>
+    <div className="panel-head"><h2>Email alerts</h2></div>
 
     {monitor.canManageShares && (
       <RecipientForm monitor={monitor} people={people} onMonitorChange={onMonitorChange} />
     )}
 
-    <div className="log-meta-grid">
-      <p className="subtext">Last transition: {monitor.lastStatusChangeTo ? `${monitor.lastStatusChangeFrom} -> ${monitor.lastStatusChangeTo}` : 'N/A'}</p>
-      <p className="subtext">Transition time: {formatDateTime(monitor.lastStatusChangeAt)}</p>
-      <p className="subtext">Last alert sent: {formatDateTime(monitor.lastAlertSentAt)}</p>
-      <p className="subtext">Last alert status: {monitor.lastAlertStatus || 'N/A'}</p>
+    <div className="alert-summary">
+      <DetailList
+        items={[
+          ['Last status change', monitor.lastStatusChangeTo
+            && `${monitor.lastStatusChangeFrom} to ${monitor.lastStatusChangeTo}, ${formatDateTime(monitor.lastStatusChangeAt)}`],
+          ['Last alert sent', monitor.lastAlertSentAt
+            ? `${monitor.lastAlertStatus || ''} ${formatDateTime(monitor.lastAlertSentAt)}`
+            : 'Never'],
+        ]}
+      />
     </div>
-    {monitor.lastAlertError && (
-      <div className="alert error" style={{ marginTop: 12 }}>
-        Last alert error: {monitor.lastAlertError}
-      </div>
-    )}
+    <ErrorMessage message={monitor.lastAlertError && `Last alert error: ${monitor.lastAlertError}`} />
 
     <AlertHistory monitorId={monitor.id} />
   </section>

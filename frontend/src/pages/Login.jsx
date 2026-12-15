@@ -2,63 +2,67 @@ import React, { useEffect, useState } from 'react';
 import { getSetupStatus } from '../api/auth';
 import AppVersion from '../components/AppVersion';
 import PasswordField from '../components/PasswordField';
+import ErrorMessage from '../components/ui/ErrorMessage';
+import TextField from '../components/ui/TextField';
 import { useAuth } from '../context/AuthContext';
-import './Auth.css';
 
-const AuthCard = ({ title, children }) => (
-  <div className="auth-container">
-    <div className="auth-card">
-      <h1>UpTime Checker</h1>
-      <h2>{title}</h2>
-      {children}
-      <AppVersion />
-    </div>
-  </div>
-);
+const LoginCard = ({ title, children }) => {
+  useEffect(() => {
+    document.title = `${title} - UpTimeChecker`;
+  }, [title]);
 
-const TextField = ({ id, label, onChange, ...inputProps }) => (
-  <div className="form-group">
-    <label htmlFor={id}>{label}</label>
-    <input {...inputProps} id={id} onChange={(e) => onChange(e.target.value)} required />
-  </div>
-);
+  return (
+    <main className="login">
+      <div className="login-card">
+        <p className="brand"><span className="brand-dot" />UpTimeChecker</p>
+        <h1>{title}</h1>
+        {children}
+        <AppVersion />
+      </div>
+    </main>
+  );
+};
 
 const Register = ({ onShowLogin }) => {
   const { register, loading } = useAuth();
-  const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
+  const [values, setValues] = useState({ name: '', email: '', password: '', confirmPassword: '' });
   const [error, setError] = useState('');
+
+  const field = (name) => ({
+    id: name,
+    value: values[name],
+    onChange: (e) => setValues({ ...values, [name]: e.target.value }),
+    disabled: loading,
+    required: true,
+  });
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
-    if (password !== confirmPassword) {
+    if (values.password !== values.confirmPassword) {
       setError('Passwords do not match');
       return;
     }
-    const result = await register(email, password, name);
+    const result = await register(values.email, values.password, values.name);
     if (!result.success) setError(result.error);
   };
 
   return (
-    <AuthCard title="Register">
-      <form onSubmit={handleSubmit}>
-        <TextField id="name" label="Name" type="text" value={name} onChange={setName} disabled={loading} />
-        <TextField id="email" label="Email" type="email" value={email} onChange={setEmail} disabled={loading} />
-        <PasswordField id="password" label="Password" value={password} onChange={setPassword} disabled={loading} />
-        <PasswordField id="confirmPassword" label="Confirm Password" value={confirmPassword} onChange={setConfirmPassword} disabled={loading} />
-        {error && <div className="error-message">{error}</div>}
-        <button type="submit" disabled={loading} className="btn-primary">
-          {loading ? 'Registering...' : 'Register'}
+    <LoginCard title="Create the first admin">
+      <form className="form" onSubmit={handleSubmit}>
+        <TextField {...field('name')} label="Name" autoComplete="name" />
+        <TextField {...field('email')} label="Email" type="email" autoComplete="username" />
+        <PasswordField {...field('password')} label="Password (at least 10 characters)" autoComplete="new-password" />
+        <PasswordField {...field('confirmPassword')} label="Confirm password" autoComplete="new-password" />
+        <ErrorMessage message={error} />
+        <button type="submit" disabled={loading} className="btn primary">
+          {loading ? 'Creating...' : 'Create admin'}
         </button>
       </form>
-      <p className="auth-link">
-        Already have an account?
-        <button type="button" onClick={onShowLogin} className="link-button">Login here</button>
+      <p className="login-switch">
+        Already have an account? <button type="button" onClick={onShowLogin} className="link-btn">Log in here</button>
       </p>
-    </AuthCard>
+    </LoginCard>
   );
 };
 
@@ -89,23 +93,20 @@ export const Login = () => {
   }
 
   return (
-    <AuthCard title="Login">
-      <form onSubmit={handleSubmit}>
-        <TextField id="email" label="Email" type="email" value={email} onChange={setEmail} disabled={loading} />
-        <PasswordField id="password" label="Password" value={password} onChange={setPassword} disabled={loading} />
-        {error && <div className="error-message">{error}</div>}
-        <button type="submit" disabled={loading} className="btn-primary">
-          {loading ? 'Logging in...' : 'Login'}
+    <LoginCard title="Log in">
+      <form className="form" onSubmit={handleSubmit}>
+        <TextField id="email" label="Email" type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} disabled={loading} required />
+        <PasswordField id="password" label="Password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} disabled={loading} />
+        <ErrorMessage message={error} />
+        <button type="submit" disabled={loading} className="btn primary">
+          {loading ? 'Logging in...' : 'Log in'}
         </button>
       </form>
       {needsSetup && (
-        <p className="auth-link">
-          No accounts yet.
-          <button type="button" onClick={() => setShowRegister(true)} className="link-button">
-            Create the first admin
-          </button>
+        <p className="login-switch">
+          No accounts yet. <button type="button" onClick={() => setShowRegister(true)} className="link-btn">Create the first admin</button>
         </p>
       )}
-    </AuthCard>
+    </LoginCard>
   );
 };

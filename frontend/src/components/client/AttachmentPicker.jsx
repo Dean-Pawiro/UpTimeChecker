@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import ErrorMessage from '../ui/ErrorMessage';
 
 const MB = 1024 * 1024;
 const MAX_FILES = 10;
@@ -29,11 +30,11 @@ const AttachmentPicker = ({ files, onChange }) => {
     <div className="form-row">
       <label htmlFor="attachments">Attachments (pdf, png, jpg, xlsx, docx or csv, at most 10 MB each)</label>
       <input id="attachments" type="file" multiple accept=".pdf,.png,.jpg,.jpeg,.xlsx,.docx,.csv" onChange={handleAdd} />
-      {error && <div className="alert error">{error}</div>}
+      <ErrorMessage message={error} />
       {files.map((file, index) => (
         <div className="attachment" key={`${file.name}-${index}`}>
-          <span>{file.name} <span className="monitor-meta">({formatSize(file.size)})</span></span>
-          <button type="button" className="btn small" aria-label={`Remove ${file.name}`} onClick={() => onChange(files.filter((other) => other !== file))}>Remove</button>
+          <span>{file.name} <span className="subtext">({formatSize(file.size)})</span></span>
+          <button type="button" className="btn" aria-label={`Remove ${file.name}`} onClick={() => onChange(files.filter((other) => other !== file))}>Remove</button>
         </div>
       ))}
     </div>

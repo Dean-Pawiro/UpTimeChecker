@@ -4,6 +4,9 @@ import ClientRow from '../components/client/ClientRow';
 import DeleteClientDialog from '../components/client/DeleteClientDialog';
 import MonitorForm from '../components/MonitorForm';
 import PageLayout from '../components/PageLayout';
+import ErrorMessage from '../components/ui/ErrorMessage';
+import Loading from '../components/ui/Loading';
+import { useToast } from '../context/ToastContext';
 import { useClients } from '../hooks/useClients';
 import { clientLabel } from '../utils/clients';
 
@@ -12,26 +15,33 @@ const matches = (client, search) => (
     .some((value) => value?.toLowerCase().includes(search))
 );
 
+const doneMessage = ({ type, client }) => {
+  if (type === 'delete') return `${clientLabel(client)} deleted`;
+  if (type === 'addMonitor') return `Monitor added for ${clientLabel(client)}`;
+  return client ? 'Client saved' : 'Client added';
+};
+
 // The form at the top of the page. `action` is { type, client }.
 const ActionPanel = ({ action, onDone, onCancel }) => {
   const { type, client } = action;
   if (type === 'addMonitor') {
     return (
       <section className="panel">
-        <h2>Add Monitor for {clientLabel(client)}</h2>
+        <div className="panel-head"><h2>Add monitor for {clientLabel(client)}</h2></div>
         <MonitorForm initialClientId={client.id} onSaved={onDone} onCancel={onCancel} />
       </section>
     );
   }
   return (
     <section className="panel">
-      <h2>{client ? `Edit ${clientLabel(client)}` : 'Add Client'}</h2>
+      <div className="panel-head"><h2>{client ? `Edit ${clientLabel(client)}` : 'Add client'}</h2></div>
       <ClientForm client={client} onSaved={onDone} onCancel={onCancel} />
     </section>
   );
 };
 
-const ClientsPage = ({ onNavigate, onOpenMonitor, onSendUpdate }) => {
+const ClientsPage = () => {
+  const showToast = useToast();
   const { clients, error, reload } = useClients();
   const [action, setAction] = useState(null);
   const [query, setQuery] = useState('');
@@ -45,32 +55,36 @@ const ClientsPage = ({ onNavigate, onOpenMonitor, onSendUpdate }) => {
   };
   const close = () => setAction(null);
   const finish = () => {
+    showToast(doneMessage(action));
     close();
     reload();
   };
 
   return (
-    <PageLayout current="clients" onNavigate={onNavigate} title="Clients" subtitle="Your clients and their websites">
-      {error && <div className="alert error">{error}</div>}
+    <PageLayout
+      title="Clients"
+      subtitle="Your clients and their websites"
+      actions={<button className="btn primary" type="button" onClick={() => open('edit')}>Add client</button>}
+    >
+      <ErrorMessage message={error} onRetry={reload} />
 
       {action && action.type !== 'delete' && (
         <ActionPanel key={`${action.type}-${action.client?.id}`} action={action} onDone={finish} onCancel={close} />
       )}
 
       <section className="panel">
-        <div className="panel-head split">
-          <h2>Client List ({visible.length})</h2>
-          <div className="sort-controls">
-            <input className="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search by name or website" aria-label="Search clients" />
-            <button className="btn primary" type="button" onClick={() => open('edit')}>Add +</button>
+        <div className="panel-head">
+          <h2>All clients{clients && ` (${visible.length})`}</h2>
+          <div className="toolbar">
+            <input className="input search" type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search by name or website" aria-label="Search clients" />
           </div>
         </div>
 
-        {!clients && !error && <p className="subtext">Loading clients...</p>}
+        {!clients && !error && <Loading label="Loading clients..." />}
         {clients && visible.length === 0 && (
-          <p className="empty">{clients.length === 0 ? 'No clients yet. Add your first client.' : 'No matching clients.'}</p>
+          <p className="empty">{clients.length === 0 ? 'No clients yet. Add your first client.' : 'No client matches your search.'}</p>
         )}
-        <div className="monitor-table">
+        <div className="rows">
           {visible.map((client) => (
             <ClientRow
               key={client.id}
@@ -78,8 +92,6 @@ const ClientsPage = ({ onNavigate, onOpenMonitor, onSendUpdate }) => {
               onEdit={() => open('edit', client)}
               onDelete={() => setAction({ type: 'delete', client })}
               onAddMonitor={() => open('addMonitor', client)}
-              onOpenMonitor={onOpenMonitor}
-              onSendUpdate={() => onSendUpdate(client.id)}
             />
           ))}
         </div>

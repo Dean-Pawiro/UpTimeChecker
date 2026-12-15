@@ -1,25 +1,32 @@
-import React from 'react';
-import { useAuth } from '../context/AuthContext';
+import React, { useEffect, useRef } from 'react';
 import LeftNav from './LeftNav';
-import '../pages/UptimeDark.css';
 
-// The frame around every page: menu, title bar and logout button.
-const PageLayout = ({ current, onNavigate, title, subtitle, actions, className = '', children }) => {
-  const { user, logout } = useAuth();
+// The frame around every page: menu, title and the actions of the page.
+const PageLayout = ({ title, subtitle, actions, children }) => {
+  const heading = useRef(null);
+
+  useEffect(() => {
+    document.title = `${title} - UpTimeChecker`;
+  }, [title]);
+
+  // Tells screen readers that another page opened, and starts at its top.
+  useEffect(() => {
+    window.scrollTo(0, 0);
+    heading.current.focus({ preventScroll: true });
+  }, []);
+
   return (
-    <div className="dark-bg app-shell">
-      <LeftNav current={current} isAdmin={user?.role === 'admin'} onNavigate={onNavigate} />
-      <main className={`content-area uptime-page ${className}`}>
-        <header className="topbar">
+    <div className="app-shell">
+      <button type="button" className="btn skip-link" onClick={() => heading.current.focus()}>Skip to content</button>
+      <LeftNav />
+      <main className="content-area">
+        <div className="page-head">
           <div>
-            <h1>{title}</h1>
-            <p className="subtext">{subtitle}</p>
+            <h1 ref={heading} tabIndex={-1}>{title}</h1>
+            {subtitle && <p className="subtext">{subtitle}</p>}
           </div>
-          <div className="topbar-actions" style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 16 }}>
-            {actions}
-            <button type="button" className="btn danger" onClick={logout}>Logout</button>
-          </div>
-        </header>
+          {actions && <div className="page-actions">{actions}</div>}
+        </div>
         {children}
       </main>
     </div>

@@ -1,10 +1,13 @@
 import React, { useRef, useState } from 'react';
+import { Link } from 'react-router';
 import { sendTestUpdate, sendUpdate } from '../api/clientUpdates';
 import AttachmentPicker from '../components/client/AttachmentPicker';
 import UpdateFields from '../components/client/UpdateFields';
 import UpdateHistory from '../components/client/UpdateHistory';
 import UpdatePreview from '../components/client/UpdatePreview';
 import PageLayout from '../components/PageLayout';
+import ErrorMessage from '../components/ui/ErrorMessage';
+import Loading from '../components/ui/Loading';
 import { useClientUpdate } from '../hooks/useClientUpdate';
 import { clientLabel } from '../utils/clients';
 import { monthLabel } from '../utils/months';
@@ -12,8 +15,8 @@ import { monthLabel } from '../utils/months';
 const ALREADY_SENT = 409;
 
 // Sends the monthly website update to one client.
-const ClientUpdatePage = ({ clientId, onNavigate }) => {
-  const { client, values, change, ssl, updates, reloadUpdates, error: loadError } = useClientUpdate(clientId);
+const ClientUpdatePage = ({ id }) => {
+  const { client, values, change, ssl, updates, reloadUpdates, error: loadError } = useClientUpdate(id);
   const [files, setFiles] = useState([]);
   const [sending, setSending] = useState(false);
   // What happened last: { type: 'ok' | 'error', text, warning, canSendAgain }.
@@ -40,8 +43,8 @@ const ClientUpdatePage = ({ clientId, onNavigate }) => {
     reloadUpdates().catch(() => {});
   };
 
-  const handleTest = () => run(() => sendTestUpdate(clientId, getUpdate(), files));
-  const handleSend = (sendAgain) => run(() => sendUpdate(clientId, { ...getUpdate(), sendAgain }, files));
+  const handleTest = () => run(() => sendTestUpdate(id, getUpdate(), files));
+  const handleSend = (sendAgain) => run(() => sendUpdate(id, { ...getUpdate(), sendAgain }, files));
   const handleChange = (name, value) => {
     setResult(null);
     change(name, value);
@@ -51,32 +54,31 @@ const ClientUpdatePage = ({ clientId, onNavigate }) => {
 
   return (
     <PageLayout
-      current="clients"
-      onNavigate={onNavigate}
-      title="Monthly Update"
-      subtitle={client ? clientLabel(client) : 'Loading...'}
-      actions={<button type="button" className="btn" onClick={() => onNavigate('clients')}>Back to clients</button>}
+      title="Monthly update"
+      subtitle={client && clientLabel(client)}
+      actions={<Link to="/clients" className="btn">All clients</Link>}
     >
-      {loadError && <div className="alert error">{loadError}</div>}
+      <ErrorMessage message={loadError} />
+      {!values && !loadError && <Loading label="Loading client..." />}
 
       {values && (
-        <div className="update-columns">
+        <div className="columns">
           <section className="panel">
-            <h2>Email</h2>
+            <div className="panel-head"><h2>Email</h2></div>
             {sentThisMonth && !result && (
               <div className="alert warning">This client already got the update for {monthLabel(values.month)}.</div>
             )}
-            <form ref={form} className="monitor-form" onSubmit={(e) => { e.preventDefault(); handleSend(false); }}>
+            <form ref={form} className="form" onSubmit={(e) => { e.preventDefault(); handleSend(false); }}>
               <UpdateFields values={values} onChange={handleChange} ssl={ssl} />
               <AttachmentPicker files={files} onChange={setFiles} />
 
               {result && (
-                <div className={`alert ${result.type === 'ok' ? 'success' : 'error'}`} role="status">
+                <div className={`alert ${result.type === 'ok' ? 'success' : 'error'}`} role={result.type === 'ok' ? 'status' : 'alert'}>
                   <p>{result.text}</p>
                   {result.warning && <p>{result.warning}</p>}
                 </div>
               )}
-              <div className="monitor-actions">
+              <div className="actions">
                 {result?.canSendAgain
                   ? <button type="button" className="btn danger" onClick={() => handleSend(true)} disabled={sending}>Send it again anyway</button>
                   : <button type="submit" className="btn primary" disabled={sending}>{sending ? 'Sending...' : 'Send to client'}</button>}
@@ -84,7 +86,7 @@ const ClientUpdatePage = ({ clientId, onNavigate }) => {
               </div>
             </form>
           </section>
-          <UpdatePreview clientId={clientId} update={{ ...getUpdate(), hasAttachments: files.length > 0 }} />
+          <UpdatePreview clientId={id} update={{ ...getUpdate(), hasAttachments: files.length > 0 }} />
         </div>
       )}
 

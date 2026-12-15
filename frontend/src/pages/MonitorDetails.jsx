@@ -1,4 +1,5 @@
 import React from 'react';
+import { Link } from 'react-router';
 import AlertPanel from '../components/monitor/AlertPanel';
 import ClientPanel from '../components/monitor/ClientPanel';
 import DayTimeline from '../components/monitor/DayTimeline';
@@ -8,49 +9,41 @@ import ResponseTimeChart from '../components/monitor/ResponseTimeChart';
 import StatusCalendar from '../components/monitor/StatusCalendar';
 import TeamAccessPanel from '../components/monitor/TeamAccessPanel';
 import PageLayout from '../components/PageLayout';
+import ErrorMessage from '../components/ui/ErrorMessage';
+import Loading from '../components/ui/Loading';
 import { useMonitorDetails } from '../hooks/useMonitorDetails';
 import { useMonitorShares } from '../hooks/useMonitorShares';
+import { plural } from '../utils/format';
 
-const MonitorHeader = ({ monitor, onEdit }) => (
-  <section className="panel">
-    <div className="panel-head split">
-      <div>
-        <h2>{monitor.name || monitor.url}</h2>
-        <p className="subtext">{monitor.url}</p>
-        <p className="subtext">
-          Interval: every {monitor.intervalMinutes} minute(s), DOWN alert after {monitor.alertThreshold} failed check(s)
-        </p>
-        <p className="subtext">Access role: {monitor.accessRole}</p>
-      </div>
-      {monitor.canEdit && (
-        <button type="button" className="btn primary" onClick={onEdit}>Edit Monitor</button>
-      )}
-    </div>
-  </section>
+const describe = (monitor) => (
+  `Checked every ${plural(monitor.intervalMinutes, 'minute')}. DOWN alert after ${plural(monitor.alertThreshold, 'failed check')}. Your role: ${monitor.accessRole}.`
 );
 
-const MonitorDetails = ({ monitorId, onNavigate, onEditMonitor }) => {
-  const { details, error, period, setPeriod, clearLogs, setMonitor } = useMonitorDetails(monitorId);
+const MonitorDetails = ({ id }) => {
+  const { details, error, period, setPeriod, clearLogs, setMonitor } = useMonitorDetails(id);
   const monitor = details?.monitor;
-  const team = useMonitorShares(monitorId, Boolean(monitor?.canManageShares));
+  const team = useMonitorShares(id, Boolean(monitor?.canManageShares));
   const people = [team.owner, ...team.shares.map((share) => share.user)].filter(Boolean);
 
   return (
     <PageLayout
-      current="monitors"
-      onNavigate={onNavigate}
-      title="Monitor Details"
-      subtitle="Deep view for one monitored website"
+      title={monitor ? monitor.name || monitor.url : 'Monitor'}
+      subtitle={monitor && <a href={monitor.url} target="_blank" rel="noopener noreferrer">{monitor.url}</a>}
+      actions={(
+        <>
+          <Link to="/monitors" className="btn">All monitors</Link>
+          {monitor?.canEdit && <Link to={`/monitors/${id}/edit`} className="btn primary">Edit monitor</Link>}
+        </>
+      )}
     >
-      {error && <div className="alert error">{error}</div>}
-      {!monitor && !error && <p className="subtext">Loading monitor...</p>}
+      <ErrorMessage message={error} />
+      {!monitor && !error && <Loading label="Loading monitor..." />}
 
       {monitor && (
         <>
-          <ClientPanel clientId={monitor.clientId} onOpenClients={() => onNavigate('clients')} />
-          <MonitorHeader monitor={monitor} onEdit={() => onEditMonitor(monitor.id)} />
+          <p className="subtext monitor-summary">{describe(monitor)}</p>
           <MonitorStats monitor={monitor} summary={details.summary} />
-          <DayTimeline monitorId={monitor.id} bars={details.bars24h} />
+          <DayTimeline monitorId={id} bars={details.bars24h} />
           <ResponseTimeChart logs={details.logs} />
           <StatusCalendar logs={details.logs} />
           <LogsPanel
@@ -60,9 +53,10 @@ const MonitorDetails = ({ monitorId, onNavigate, onEditMonitor }) => {
             canClear={monitor.canEdit}
             onClear={clearLogs}
           />
+          <ClientPanel clientId={monitor.clientId} />
           {monitor.canManageShares && (
             <TeamAccessPanel
-              monitorId={monitor.id}
+              monitorId={id}
               owner={team.owner}
               shares={team.shares}
               loadError={team.error}

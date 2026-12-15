@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { getMonitorLogs } from '../../api/monitors';
+import { useArrowKeys } from '../../hooks/useArrowKeys';
 import LogsModal from './LogsModal';
+import StatusLegend from './StatusLegend';
 
 const BAR_CLASS = { UP: 'up', DOWN: 'down' };
 
@@ -12,6 +14,7 @@ const describeBar = (index, count) => {
 
 const DayTimeline = ({ monitorId, bars }) => {
   const [selected, setSelected] = useState(null);
+  const getArrowProps = useArrowKeys(bars.length);
 
   const openBar = async (index) => {
     setSelected({ index });
@@ -27,27 +30,31 @@ const DayTimeline = ({ monitorId, bars }) => {
 
   return (
     <section className="panel">
-      <h2>Response Timeline (Last 24h)</h2>
-      <div className="timeline-bars">
+      <h2>Last 24 hours</h2>
+      <p className="subtext">Choose a bar to see its checks.</p>
+      <div className="bars large" role="group" aria-label="Status per half hour. Use the arrow keys to move.">
         {bars.map((status, index) => (
-          <span
+          <button
+            {...getArrowProps(index)}
             key={index}
-            className={`bar ${BAR_CLASS[status] || 'none'}`}
-            style={{ cursor: 'pointer' }}
-            title={`Show logs for ${describeBar(index, bars.length)}`}
+            type="button"
+            className={`bar ${BAR_CLASS[status] || ''}`}
+            title={`${describeBar(index, bars.length)}: ${status || 'no checks'}`}
+            aria-label={`${describeBar(index, bars.length)}: ${status || 'no checks'}`}
             onClick={() => openBar(index)}
           />
         ))}
       </div>
+      <p className="subtext bars-ends"><span>24 hours ago</span><span>Now</span></p>
+      <StatusLegend />
       {selected && (
         <LogsModal
-          title={`Logs for ${describeBar(selected.index, bars.length)}`}
+          title={`Checks ${describeBar(selected.index, bars.length)}`}
           logs={selected.logs}
           error={selected.error}
           onClose={() => setSelected(null)}
         />
       )}
-      <p className="subtext">Green = up, red = down</p>
     </section>
   );
 };

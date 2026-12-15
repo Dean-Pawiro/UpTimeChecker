@@ -1,68 +1,68 @@
 import React from 'react';
+import { Link } from 'react-router';
+import MonitorRow from '../components/MonitorRow';
 import NotificationBell from '../components/NotificationBell';
 import PageLayout from '../components/PageLayout';
+import Stat from '../components/Stat';
+import ErrorMessage from '../components/ui/ErrorMessage';
+import Loading from '../components/ui/Loading';
 import { useAuth } from '../context/AuthContext';
 import { useMonitors } from '../hooks/useMonitors';
 
-const StatCard = ({ title, className = '', children }) => (
-  <article className="stat-card">
-    <h3>{title}</h3>
-    <p className={`stat-number ${className}`}>{children}</p>
-  </article>
+const SHOWN = 5;
+const STATUS_ORDER = { DOWN: 0, UNKNOWN: 1, UP: 2 };
+
+// Sites with a problem come first.
+const byUrgency = (a, b) => (
+  STATUS_ORDER[a.currentStatus] - STATUS_ORDER[b.currentStatus] || (a.name || a.url).localeCompare(b.name || b.url)
 );
 
-const OverviewDashboard = ({ onNavigate, onOpenMonitor }) => {
-  const { user } = useAuth();
-  const { monitors, error } = useMonitors();
-
+const Figures = ({ monitors }) => {
   const countWithStatus = (status) => monitors.filter((monitor) => monitor.currentStatus === status).length;
-  const downCount = countWithStatus('DOWN');
   const averageInterval = monitors.length > 0
     ? Math.round(monitors.reduce((sum, monitor) => sum + monitor.intervalMinutes, 0) / monitors.length)
     : 0;
+  return (
+    <section className="stats" aria-label="Key figures">
+      <Stat title="Monitors">{monitors.length}</Stat>
+      <Stat title="Up now">{countWithStatus('UP')}</Stat>
+      <Stat title="Down now">{countWithStatus('DOWN')}</Stat>
+      <Stat title="Average check interval">{averageInterval} min</Stat>
+    </section>
+  );
+};
+
+const OverviewDashboard = () => {
+  const { user } = useAuth();
+  const { monitors, error, reload } = useMonitors();
 
   return (
     <PageLayout
-      current="dashboard"
-      onNavigate={onNavigate}
-      title="Dashboard Overview"
+      title="Dashboard"
       subtitle={`Welcome back, ${user.name}`}
-      actions={<NotificationBell monitors={monitors} onOpenMonitor={onOpenMonitor} />}
+      actions={<NotificationBell monitors={monitors || []} />}
     >
-      {error && <div className="alert error">{error}</div>}
+      <ErrorMessage message={error} onRetry={reload} />
+      {!monitors && !error && <Loading label="Loading monitors..." />}
 
-      <section className="stats-grid">
-        <StatCard title="Total Monitors">{monitors.length}</StatCard>
-        <StatCard title="Currently Up" className="good">{countWithStatus('UP')}</StatCard>
-        <StatCard title="Currently Down" className={downCount > 0 ? 'bad' : ''}>{downCount}</StatCard>
-        <StatCard title="Avg Check Interval">{averageInterval} min</StatCard>
-      </section>
-
-      <section className="panel">
-        <div className="panel-head">
-          <h2>Recent Monitors</h2>
-          <button type="button" className="btn primary" onClick={() => onNavigate('monitors')}>Manage All</button>
-        </div>
-
-        {monitors.length === 0 ? (
-          <p className="empty">No monitors yet. Add your first monitor on the Monitors page.</p>
-        ) : (
-          <div className="monitor-table">
-            {monitors.slice(0, 5).map((monitor) => (
-              <div key={monitor.id} className="monitor-row">
-                <div className="monitor-main" onClick={() => onOpenMonitor(monitor.id)} role="button" tabIndex={0}>
-                  <p className="monitor-title">{monitor.name || monitor.url}</p>
-                  <p className="monitor-meta">{monitor.url}</p>
-                  <p className="monitor-meta">Check every {monitor.intervalMinutes} min</p>
-                </div>
-                <div className="monitor-actions">
-                  <button type="button" className="btn small" onClick={() => onOpenMonitor(monitor.id)}>View</button>
-                </div>
+      {monitors && (
+        <>
+          <Figures monitors={monitors} />
+          <section className="panel">
+            <div className="panel-head">
+              <h2>Monitors, problems first</h2>
+              <Link to="/monitors" className="btn">All monitors</Link>
+            </div>
+            {monitors.length === 0 ? (
+              <p className="empty">No monitors yet. Add your first one under <Link to="/monitors">Monitors</Link>.</p>
+            ) : (
+              <div className="rows">
+                {[...monitors].sort(byUrgency).slice(0, SHOWN).map((monitor) => <MonitorRow key={monitor.id} monitor={monitor} />)}
               </div>
-            ))}
-          </div>
-        )}
-      </section>
+            )}
+          </section>
+        </>
+      )}
     </PageLayout>
   );
 };
