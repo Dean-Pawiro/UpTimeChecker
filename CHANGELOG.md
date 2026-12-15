@@ -2,7 +2,7 @@
 
 Versions follow [semantic versioning](https://semver.org): patch for fixes, minor for features, major for breaking changes.
 
-## 1.1.0 (unreleased)
+## 1.1.0 (2026-12-15)
 
 ### Added
 - The app version is shown in `GET /health`, the left menu and the login page.

@@ -62,14 +62,3 @@ On a new install the login page offers to create the first admin. After that reg
 ```bash
 cd backend && npm test
 ```
-
-## Deploying
-
-1. Create a MySQL database in Hostinger control panel
-2. Update `.env` in backend with DB credentials
-3. Upload backend folder, install dependencies, and run `npm start`. Database changes (`backend/src/migrations`) are applied on startup, so back up the database before an update
-4. Build frontend (`npm run build`), upload `dist` to `public_html`
-
----
-For more details, see comments in the code or ask for help!
-If it works locally, it will work on Hostinger!
