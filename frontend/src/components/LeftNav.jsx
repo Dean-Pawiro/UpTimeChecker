@@ -1,4 +1,5 @@
 import React from 'react';
+import AppVersion from './AppVersion';
 
 const LeftNav = ({
   current,
@@ -58,6 +59,8 @@ const LeftNav = ({
           </button>
         )}
       </nav>
+
+      <AppVersion />
     </aside>
   );
 };

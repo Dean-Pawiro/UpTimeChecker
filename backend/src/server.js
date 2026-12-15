@@ -11,6 +11,7 @@ import serviceRoutes from './routes/service.js';
 import './models/MonitorCheckLog.js';
 import './models/EmailSettings.js';
 import './models/MonitorShare.js';
+import { VERSION } from './utils/version.js';
 import { startMonitoringWorker } from './workers/monitorWorker.js';
 
 dotenv.config();
@@ -31,7 +32,7 @@ app.use('/service', serviceRoutes);
 
 // Health check
 app.get('/health', (req, res) => {
-  res.json({ status: 'Server is running' });
+  res.json({ status: 'Server is running', version: VERSION });
 });
 
 // 404 handler

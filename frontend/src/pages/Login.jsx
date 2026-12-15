@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
+import AppVersion from '../components/AppVersion';
 import './Auth.css';
 
 const Login = () => {
@@ -89,6 +90,7 @@ const Login = () => {
             Register here
           </button>
         </p>
+        <AppVersion />
       </div>
     </div>
   );
@@ -231,6 +233,7 @@ const Register = ({ setShowLogin }) => {
             Login here
           </button>
         </p>
+        <AppVersion />
       </div>
     </div>
   );

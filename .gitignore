@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.env
+.env.local
+*.log
+
+# Holds client contact details or internal notes. This repo is public: never commit.
+docs/MonthlyWebsiteUpdateTemplate.html
+UPDATE-v2.md

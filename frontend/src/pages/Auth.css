@@ -117,3 +117,10 @@
 .link-button:hover {
   color: #0056b3;
 }
+
+.auth-card .app-version {
+  margin: 16px 0 0;
+  text-align: center;
+  color: #7f97c2;
+  font-size: 12px;
+}

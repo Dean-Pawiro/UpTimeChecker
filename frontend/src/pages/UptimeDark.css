@@ -302,6 +302,15 @@ body.dark-mode .role-badge.role-user {
   position: sticky;
   top: 0;
   z-index: 2;
+  display: flex;
+  flex-direction: column;
+}
+
+.left-nav .app-version {
+  margin: auto 0 0;
+  padding-top: 12px;
+  color: #7f97c2;
+  font-size: 12px;
 }
 
 .brand-block {
