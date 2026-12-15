@@ -8,6 +8,10 @@ Versions follow [semantic versioning](https://semver.org): patch for fixes, mino
 - A Clients tab with each client's contact details and monitors, including their status and uptime over the last 30 days. You can search, add, edit and delete clients, and add a monitor for a client.
 - Clients have a website or company name, CC addresses, an email language (Dutch or English) and notes.
 - Deleting a client asks whether to keep its monitors or delete them too.
+- A Send template page for the monthly website update, opened from a client. It fills in the client's details, last month, the standard texts and the SSL expiry date, in Dutch or English, with a live preview.
+- Monthly updates can have attachments (pdf, png, jpg, xlsx, docx and csv; 10 MB per file, 20 MB together). They are checked by content and not kept on the server.
+- Optional uptime of the month in the monthly update.
+- "Send test to me", a warning before sending the same month twice, and a history of sent updates per client.
 
 ### Changed
 - A new monitor needs a client: choose an existing one or add a new one in the same form. Existing monitors can stay without a client.

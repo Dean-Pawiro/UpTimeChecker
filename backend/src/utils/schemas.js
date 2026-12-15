@@ -83,6 +83,45 @@ export const clientChangesSchema = z.object({
   ...clientDetails,
 });
 
+export const monthSchema = z.string('Choose a month').regex(/^20\d\d-(0[1-9]|1[0-2])$/, 'Choose a month');
+
+const HOURS_MESSAGE = 'Time spent must be a number from 0 to 1000';
+export const updateContentSchema = z.object({
+  greetingName: text('Greeting name'),
+  language,
+  month: monthSchema,
+  visitors: text('Visitors', 50),
+  sslExpiry: text('SSL expiry date', 50),
+  changes: text('Changes this month', 2000),
+  recommendation: text('Recommendation', 2000),
+  hours: z.coerce.number(HOURS_MESSAGE).min(0, HOURS_MESSAGE).max(1000, HOURS_MESSAGE),
+  securityOk: z.boolean(),
+  securityNote: optionalText('Security note'),
+  backupOk: z.boolean(),
+  backupNote: optionalText('Backup note'),
+  updatesOk: z.boolean(),
+  updatesNote: optionalText('Updates note'),
+  // Left out of the email when empty.
+  uptime: optionalText('Uptime', 50),
+});
+export const sendUpdateSchema = updateContentSchema.extend({
+  to: email('To'),
+  cc: emailList('CC'),
+  // Confirms a second update for the same month.
+  sendAgain: z.boolean().default(false),
+});
+// Shows what is still missing as "...", so the preview works while typing.
+const draftText = z.string().max(5000).transform((value) => value.trim() || '...');
+export const previewUpdateSchema = updateContentSchema.extend({
+  greetingName: draftText,
+  visitors: draftText,
+  sslExpiry: draftText,
+  changes: draftText,
+  recommendation: draftText,
+  hours: z.coerce.number().catch(0),
+  hasAttachments: z.boolean(),
+});
+
 const CHOOSE_CLIENT = 'Choose a client or add a new one';
 const clientId = wholeNumber(CHOOSE_CLIENT, 1, 2 ** 31 - 1);
 

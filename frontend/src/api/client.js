@@ -23,15 +23,17 @@ export class ApiError extends Error {
  */
 async function request(method, path, body) {
   const token = getToken();
+  // The browser sets the type of a form with files itself.
+  const isForm = body instanceof FormData;
   let response;
   try {
     response = await fetch(`${API_URL}${path}`, {
       method,
       headers: {
         ...(token && { Authorization: `Bearer ${token}` }),
-        ...(body !== undefined && { 'Content-Type': 'application/json' }),
+        ...(body !== undefined && !isForm && { 'Content-Type': 'application/json' }),
       },
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body === undefined || isForm ? body : JSON.stringify(body),
     });
   } catch (_err) {
     throw new ApiError('Could not reach the server. Check your connection and try again.', 0);

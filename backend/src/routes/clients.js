@@ -1,21 +1,26 @@
 import express from 'express';
 import sequelize from '../config/database.js';
 import { authMiddleware } from '../middleware/auth.js';
+import { requireClient } from '../middleware/clientAccess.js';
 import { validateBody } from '../middleware/validate.js';
 import Client from '../models/Client.js';
 import Monitor from '../models/Monitor.js';
 import { getClientAccess, listClients } from '../services/clientAccess.js';
+import { getLastUpdates } from '../services/clientUpdates.js';
 import { deleteMonitors } from '../services/deleteMonitors.js';
 import { getUptimeByMonitorId } from '../services/uptime.js';
 import { clientChangesSchema, newClientSchema } from '../utils/schemas.js';
+import clientUpdateRoutes from './clientUpdates.js';
 
 const router = express.Router();
 
 router.use(authMiddleware);
+router.use('/:id/updates', clientUpdateRoutes);
 
 async function toClientResponses(entries) {
   const monitorIds = entries.flatMap((entry) => entry.monitors.map(({ monitor }) => monitor.id));
   const uptime = await getUptimeByMonitorId(monitorIds);
+  const lastUpdates = await getLastUpdates(entries.map((entry) => entry.client.id));
 
   return entries.map(({ client, canEdit, monitors }) => ({
     id: client.id,
@@ -27,6 +32,7 @@ async function toClientResponses(entries) {
     // Notes are for whoever manages the client, not for people a monitor is shared with.
     notes: canEdit ? client.notes : null,
     canEdit,
+    lastUpdate: lastUpdates.get(client.id) || null,
     monitors: monitors.map(({ monitor, canOpen }) => ({
       id: monitor.id,
       name: monitor.name,
@@ -36,22 +42,6 @@ async function toClientResponses(entries) {
       canOpen,
     })),
   }));
-}
-
-// Loads the client from the URL into `req.access`.
-function requireClient({ edit = false } = {}) {
-  return async (req, res, next) => {
-    const clientId = Number(req.params.id);
-    const access = Number.isInteger(clientId) ? await getClientAccess(clientId, req.user) : null;
-    if (!access) {
-      return res.status(404).json({ error: 'Client not found' });
-    }
-    if (edit && !access.canEdit) {
-      return res.status(403).json({ error: 'Only an admin or the user who added this client can change it' });
-    }
-    req.access = access;
-    return next();
-  };
 }
 
 async function sendClient(req, res, clientId, status = 200) {

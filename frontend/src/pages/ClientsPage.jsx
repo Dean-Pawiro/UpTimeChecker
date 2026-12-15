@@ -31,7 +31,7 @@ const ActionPanel = ({ action, onDone, onCancel }) => {
   );
 };
 
-const ClientsPage = ({ onNavigate, onOpenMonitor }) => {
+const ClientsPage = ({ onNavigate, onOpenMonitor, onSendUpdate }) => {
   const { clients, error, reload } = useClients();
   const [action, setAction] = useState(null);
   const [query, setQuery] = useState('');
@@ -79,6 +79,7 @@ const ClientsPage = ({ onNavigate, onOpenMonitor }) => {
               onDelete={() => setAction({ type: 'delete', client })}
               onAddMonitor={() => open('addMonitor', client)}
               onOpenMonitor={onOpenMonitor}
+              onSendUpdate={() => onSendUpdate(client.id)}
             />
           ))}
         </div>

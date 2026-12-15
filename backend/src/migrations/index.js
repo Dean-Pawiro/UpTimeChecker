@@ -4,12 +4,14 @@ import * as baseline from './0001-baseline.js';
 import * as alertState from './0002-alert-state.js';
 import * as loginFailures from './0003-login-failures.js';
 import * as clients from './0004-clients.js';
+import * as clientEmailLogs from './0005-client-email-logs.js';
 
 const migrations = [
   { name: '0001-baseline', ...baseline },
   { name: '0002-alert-state', ...alertState },
   { name: '0003-login-failures', ...loginFailures },
   { name: '0004-clients', ...clients },
+  { name: '0005-client-email-logs', ...clientEmailLogs },
 ];
 
 const LOCK_NAME = 'uptimechecker_migrations';

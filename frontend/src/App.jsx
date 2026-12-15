@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useAuth } from './context/AuthContext';
 import ClientsPage from './pages/ClientsPage';
+import ClientUpdatePage from './pages/ClientUpdatePage';
 import { Login } from './pages/Login';
 import MonitorDetails from './pages/MonitorDetails';
 import MonitorsPage from './pages/MonitorsPage';
@@ -19,7 +20,7 @@ const ADMIN_PAGES = { users: UserManagement, settings: SettingsPage };
 
 function App() {
   const { user, token } = useAuth();
-  // The open page. Pages about one monitor also carry its `monitorId`.
+  // The open page. Pages about one monitor or client also carry its id.
   const [view, setView] = useState(() => {
     const monitorId = getLinkedMonitorId();
     return monitorId ? { page: 'details', monitorId } : { page: 'dashboard' };
@@ -62,7 +63,17 @@ function App() {
   }
 
   if (view.page === 'clients') {
-    return <ClientsPage onNavigate={navigate} onOpenMonitor={openMonitor} />;
+    return (
+      <ClientsPage
+        onNavigate={navigate}
+        onOpenMonitor={openMonitor}
+        onSendUpdate={(clientId) => setView({ page: 'clientUpdate', clientId })}
+      />
+    );
+  }
+
+  if (view.page === 'clientUpdate') {
+    return <ClientUpdatePage key={view.clientId} clientId={view.clientId} onNavigate={navigate} />;
   }
 
   const AdminPage = user.role === 'admin' ? ADMIN_PAGES[view.page] : null;

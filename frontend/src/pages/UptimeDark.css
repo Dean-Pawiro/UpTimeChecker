@@ -1009,3 +1009,20 @@
 .dialog-choices { display: grid; gap: 8px; margin: 12px 0; padding: 0; border: none; }
 .dialog-choices input { margin-right: 8px; }
 .dialog-choices legend { margin-bottom: 6px; }
+
+/* Monthly update of a client */
+.update-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+.field-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; align-items: start; }
+.status-field { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; }
+.update-columns .form-row input, .update-columns .form-row select, .form-row textarea { min-width: 0; font: inherit; }
+.email-preview { width: 100%; height: 900px; margin-top: 10px; border: 0; border-radius: 8px; background: #fff; }
+.attachment { display: flex; justify-content: space-between; align-items: center; gap: 10px; overflow-wrap: anywhere; }
+.alert.warning { border: 1px solid #8a6d1f; background: rgba(202, 158, 34, 0.16); color: #ffe19a; }
+@media (max-width: 1100px) {
+  .update-columns { grid-template-columns: minmax(0, 1fr); }
+}

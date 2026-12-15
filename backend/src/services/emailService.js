@@ -169,6 +169,23 @@ export async function sendStatusChangeEmail({ to, ...alert }) {
   return { sent: true };
 }
 
+// Sends an email to a client. Returns the addresses that the mail server refused
+// while it accepted others. The switch for alert emails does not apply here.
+export async function sendClientEmail({ to, cc, subject, text, html, attachments }) {
+  const settings = await getOrCreateEmailSettings();
+  const transport = await getTransport(settings);
+  const { rejected } = await transport.sendMail({
+    ...senderFields(settings),
+    to,
+    cc: cc || undefined,
+    subject,
+    text,
+    html,
+    attachments,
+  });
+  return rejected;
+}
+
 export async function sendTestEmail({ to }) {
   const settings = await getOrCreateEmailSettings();
 

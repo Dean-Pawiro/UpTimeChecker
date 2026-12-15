@@ -16,4 +16,11 @@ const createLimiter = (options) => rateLimit({
 // password of one account is limited by services/loginGuard.js.
 export const loginLimit = createLimiter({ limit: 50, skipSuccessfulRequests: true });
 
+// Enough for a test and the real email to every client. Counted per user.
+export const sendUpdateLimit = createLimiter({
+  limit: 100,
+  keyGenerator: (req) => `user-${req.user.userId}`,
+  message: { error: 'You sent a lot of emails. Please wait 15 minutes and try again.' },
+});
+
 export const publicLimit = createLimiter({ limit: 300 });
