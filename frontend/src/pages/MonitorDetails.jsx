@@ -1,6 +1,6 @@
 import React from 'react';
 import AlertPanel from '../components/monitor/AlertPanel';
-import ContactPanel from '../components/monitor/ContactPanel';
+import ClientPanel from '../components/monitor/ClientPanel';
 import DayTimeline from '../components/monitor/DayTimeline';
 import LogsPanel from '../components/monitor/LogsPanel';
 import MonitorStats from '../components/monitor/MonitorStats';
@@ -47,7 +47,7 @@ const MonitorDetails = ({ monitorId, onNavigate, onEditMonitor }) => {
 
       {monitor && (
         <>
-          <ContactPanel monitorId={monitor.id} canEdit={monitor.canEdit} />
+          <ClientPanel clientId={monitor.clientId} onOpenClients={() => onNavigate('clients')} />
           <MonitorHeader monitor={monitor} onEdit={() => onEditMonitor(monitor.id)} />
           <MonitorStats monitor={monitor} summary={details.summary} />
           <DayTimeline monitorId={monitor.id} bars={details.bars24h} />

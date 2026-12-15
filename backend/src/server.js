@@ -6,7 +6,7 @@ import { findEnvironmentProblems, getAllowedOrigins, isProduction } from './conf
 import authRoutes from './routes/auth.js';
 import monitorRoutes from './routes/monitors.js';
 import settingsRoutes from './routes/settings.js';
-import contactInfoRoutes from './routes/contactInfo.js';
+import clientRoutes from './routes/clients.js';
 import serviceRoutes from './routes/service.js';
 import { isAdminRequest } from './middleware/auth.js';
 import { errorHandler, notFoundHandler } from './middleware/errors.js';
@@ -32,7 +32,7 @@ app.use(express.json({ limit: '50kb' }));
 app.use('/auth', authRoutes);
 app.use('/monitors', monitorRoutes);
 app.use('/settings', settingsRoutes);
-app.use('/contact-info', contactInfoRoutes);
+app.use('/clients', clientRoutes);
 app.use('/service', serviceRoutes);
 
 // Health check

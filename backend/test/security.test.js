@@ -123,15 +123,15 @@ test('a redirect to a blocked address is refused', async (t) => {
   assert.match(result.error, /not public/);
 });
 
-const monitor = (fields) => newMonitorSchema.safeParse({ url: 'example.com', ...fields });
+const monitor = (fields) => newMonitorSchema.safeParse({ url: 'example.com', clientId: 1, ...fields });
 
 test('monitor input is cleaned and checked', () => {
   assert.equal(monitor().data.url, 'https://example.com/');
   assert.equal(monitor().data.intervalMinutes, 5);
   for (const url of ['', 'not a url', 'ftp://example.com', 'javascript:alert(1)', 'file:///etc/passwd', 'localhost:3000', '10.0.0.1', {}, undefined]) {
-    assert.ok(!newMonitorSchema.safeParse({ url }).success, String(url));
+    assert.ok(!newMonitorSchema.safeParse({ url, clientId: 1 }).success, String(url));
   }
-  for (const fields of [{ intervalMinutes: 0 }, { intervalMinutes: 1.5 }, { alertThreshold: 11 }, { contactEmail: 'nope' }, { name: 'x'.repeat(256) }]) {
+  for (const fields of [{ intervalMinutes: 0 }, { intervalMinutes: 1.5 }, { alertThreshold: 11 }, { clientId: undefined }, { name: 'x'.repeat(256) }]) {
     assert.ok(!monitor(fields).success, JSON.stringify(fields));
   }
 });

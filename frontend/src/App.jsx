@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useAuth } from './context/AuthContext';
+import ClientsPage from './pages/ClientsPage';
 import { Login } from './pages/Login';
 import MonitorDetails from './pages/MonitorDetails';
 import MonitorsPage from './pages/MonitorsPage';
@@ -58,6 +59,10 @@ function App() {
         onOpenMonitor={openMonitor}
       />
     );
+  }
+
+  if (view.page === 'clients') {
+    return <ClientsPage onNavigate={navigate} onOpenMonitor={openMonitor} />;
   }
 
   const AdminPage = user.role === 'admin' ? ADMIN_PAGES[view.page] : null;

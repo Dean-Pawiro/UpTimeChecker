@@ -11,6 +11,10 @@ const Monitor = sequelize.define('Monitor', {
     type: DataTypes.INTEGER,
     allowNull: false,
   },
+  clientId: {
+    type: DataTypes.INTEGER,
+    allowNull: true,
+  },
   url: {
     type: DataTypes.STRING(2048),
     allowNull: false,

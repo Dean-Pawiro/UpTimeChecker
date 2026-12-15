@@ -50,10 +50,41 @@ const siteUrl = z.string('A valid URL is required').trim().transform((value, ctx
 const INTERVAL_MESSAGE = 'Interval must be an integer between 1 and 1440 minutes';
 const THRESHOLD_MESSAGE = 'Alert threshold must be a whole number from 1 to 10';
 
-const contactFields = {
-  contactName: optionalText('Contact name'),
-  contactEmail: optionalEmail('Contact email'),
+const LANGUAGES = ['nl', 'en'];
+const language = oneOf(LANGUAGES, 'Language must be nl or en');
+
+// Accepts addresses separated by commas or semicolons.
+const emailList = (label) => optionalText(label, 2000).transform((value, ctx) => {
+  if (!value) return value;
+  const addresses = [...new Set(value.split(/[,;]/).map((part) => part.trim()).filter(Boolean))];
+  const invalid = addresses.find((address) => !isValidEmail(address));
+  if (invalid) {
+    ctx.addIssue({ code: 'custom', message: `${label}: "${invalid}" is not a valid email address` });
+    return z.NEVER;
+  }
+  return addresses.join(', ') || null;
+});
+
+const clientDetails = {
+  website: optionalText('Website or company'),
+  cc: emailList('CC'),
+  notes: optionalText('Notes', 5000),
 };
+export const newClientSchema = z.object({
+  name: text('Client name'),
+  email: email('Client email'),
+  language: language.default('nl'),
+  ...clientDetails,
+});
+export const clientChangesSchema = z.object({
+  name: text('Client name').optional(),
+  email: email('Client email').optional(),
+  language: language.optional(),
+  ...clientDetails,
+});
+
+const CHOOSE_CLIENT = 'Choose a client or add a new one';
+const clientId = wholeNumber(CHOOSE_CLIENT, 1, 2 ** 31 - 1);
 
 export const loginSchema = z.object({
   email: text('Email'),
@@ -68,15 +99,19 @@ export const newMonitorSchema = z.object({
   name: optionalText('Name'),
   intervalMinutes: wholeNumber(INTERVAL_MESSAGE, 1, 1440).default(5),
   alertThreshold: wholeNumber(THRESHOLD_MESSAGE, 1, 10).optional(),
-  ...contactFields,
-});
+  // An existing client, or the details of a new one.
+  clientId: clientId.optional(),
+  client: newClientSchema.optional(),
+}).refine((values) => Boolean(values.clientId) !== Boolean(values.client), CHOOSE_CLIENT);
 export const monitorChangesSchema = z.object({
   url: siteUrl.optional(),
   name: optionalText('Name'),
   intervalMinutes: wholeNumber(INTERVAL_MESSAGE, 1, 1440).optional(),
   alertThreshold: wholeNumber(THRESHOLD_MESSAGE, 1, 10).optional(),
-  ...contactFields,
-});
+  // null leaves the monitor without a client.
+  clientId: clientId.nullable().optional(),
+  client: newClientSchema.optional(),
+}).refine((values) => values.clientId === undefined || !values.client, CHOOSE_CLIENT);
 
 const NO_RECIPIENTS = 'At least one valid user must be selected';
 export const alertRecipientsSchema = z.object({
@@ -87,8 +122,6 @@ export const alertRecipientsSchema = z.object({
 
 export const newShareSchema = z.object({ email: text('Email'), role: shareRole.default('viewer') });
 export const shareRoleSchema = z.object({ role: shareRole });
-
-export const contactSchema = z.object({ name: text('Name'), email: email() });
 
 export const emailSettingsSchema = z.object({
   smtpHost: optionalText('SMTP host'),

@@ -2,6 +2,19 @@
 
 Versions follow [semantic versioning](https://semver.org): patch for fixes, minor for features, major for breaking changes.
 
+## 1.3.0 (unreleased)
+
+### Added
+- A Clients tab with each client's contact details and monitors, including their status and uptime over the last 30 days. You can search, add, edit and delete clients, and add a monitor for a client.
+- Clients have a website or company name, CC addresses, an email language (Dutch or English) and notes.
+- Deleting a client asks whether to keep its monitors or delete them too.
+
+### Changed
+- A new monitor needs a client: choose an existing one or add a new one in the same form. Existing monitors can stay without a client.
+- The monitor details page shows the client instead of the contact info.
+- Existing contact info becomes a client automatically. Contacts of the same user with the same email address become one client. The old table is kept for now.
+- Monitors that have not been checked yet no longer show a red badge.
+
 ## 1.2.0 (2026-12-15)
 
 ### Added

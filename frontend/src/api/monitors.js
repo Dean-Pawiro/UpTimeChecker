@@ -18,10 +18,3 @@ export const listShares = (id) => api.get(`/monitors/${id}/shares`);
 export const addShare = (id, email, role) => api.post(`/monitors/${id}/shares`, { email, role });
 export const updateShare = (id, shareId, role) => api.put(`/monitors/${id}/shares/${shareId}`, { role });
 export const removeShare = (id, shareId) => api.delete(`/monitors/${id}/shares/${shareId}`);
-
-// Resolves to null when the monitor has no contact yet.
-export const getContact = (id) => api.get(`/contact-info/${id}`).catch((err) => {
-  if (err.status === 404) return null;
-  throw err;
-});
-export const saveContact = (id, contact) => api.post(`/contact-info/${id}`, contact);

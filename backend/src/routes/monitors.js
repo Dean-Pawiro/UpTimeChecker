@@ -1,13 +1,14 @@
 import express from 'express';
 import { Op } from 'sequelize';
+import sequelize from '../config/database.js';
 import { authMiddleware } from '../middleware/auth.js';
 import { requireMonitorAccess } from '../middleware/monitorAccess.js';
 import { validateBody } from '../middleware/validate.js';
-import ContactInfo from '../models/ContactInfo.js';
+import Client from '../models/Client.js';
 import Monitor from '../models/Monitor.js';
-import MonitorAlertLog from '../models/MonitorAlertLog.js';
 import MonitorCheckLog from '../models/MonitorCheckLog.js';
-import MonitorShare from '../models/MonitorShare.js';
+import { getClientAccess } from '../services/clientAccess.js';
+import { deleteMonitors } from '../services/deleteMonitors.js';
 import { getMonitorAccess, listAccessibleMonitors, toMonitorResponse } from '../services/monitorAccess.js';
 import { averageResponseMs, build24hBars, summarizeLogs } from '../services/monitorStats.js';
 import { monitorNameFor } from '../utils/monitorInput.js';
@@ -62,22 +63,41 @@ router.get('/', async (req, res) => {
   });
 });
 
+const CLIENT_NOT_FOUND = 'Client not found';
+
+// Only whoever manages a client can give it more monitors.
+async function canUseClient(clientId, user) {
+  return Boolean((await getClientAccess(clientId, user))?.canEdit);
+}
+
+// Saves the monitor, together with its new client if there is one: both or neither.
+function saveWithNewClient(monitor, newClient, user) {
+  return sequelize.transaction(async (transaction) => {
+    if (newClient) {
+      const client = await Client.create({ ...newClient, userId: user.userId }, { transaction });
+      monitor.clientId = client.id;
+    }
+    await monitor.save({ transaction });
+  });
+}
+
 // POST /monitors
 router.post('/', validateBody(newMonitorSchema), async (req, res) => {
-  const { contactName, contactEmail, ...fields } = req.body;
-  const monitor = await Monitor.create({
+  const { client: newClient, ...fields } = req.body;
+  if (fields.clientId && !(await canUseClient(fields.clientId, req.user))) {
+    return res.status(400).json({ error: CLIENT_NOT_FOUND });
+  }
+
+  const monitor = Monitor.build({
     ...fields,
     name: monitorNameFor(fields.name, fields.url),
     userId: req.user.userId,
     currentStatus: 'UNKNOWN',
   });
-
-  if (contactName && contactEmail) {
-    await ContactInfo.upsert({ monitorId: monitor.id, name: contactName, email: contactEmail });
-  }
+  await saveWithNewClient(monitor, newClient, req.user);
 
   const access = await getMonitorAccess(monitor.id, req.user.userId);
-  res.status(201).json({ monitor: toMonitorResponse(access) });
+  return res.status(201).json({ monitor: toMonitorResponse(access) });
 });
 
 // GET /monitors/:id
@@ -91,20 +111,18 @@ router.put(
   requireMonitorAccess('canEdit', 'You need admin access on this monitor to edit it'),
   validateBody(monitorChangesSchema),
   async (req, res) => {
-    const { contactName, contactEmail, ...changes } = req.body;
+    const { client: newClient, ...changes } = req.body;
     const { monitor } = req.access;
-    monitor.set(changes);
-    monitor.name = monitorNameFor(monitor.name, monitor.url);
-    await monitor.save();
-
-    // Both given: save the contact. One of them cleared: remove it.
-    if (contactName && contactEmail) {
-      await ContactInfo.upsert({ monitorId: monitor.id, name: contactName, email: contactEmail });
-    } else if (contactName === null || contactEmail === null) {
-      await ContactInfo.destroy({ where: { monitorId: monitor.id } });
+    const movesToOtherClient = changes.clientId && changes.clientId !== monitor.clientId;
+    if (movesToOtherClient && !(await canUseClient(changes.clientId, req.user))) {
+      return res.status(400).json({ error: CLIENT_NOT_FOUND });
     }
 
-    res.json({ monitor: toMonitorResponse(req.access) });
+    monitor.set(changes);
+    monitor.name = monitorNameFor(monitor.name, monitor.url);
+    await saveWithNewClient(monitor, newClient, req.user);
+
+    return res.json({ monitor: toMonitorResponse(req.access) });
   },
 );
 
@@ -113,12 +131,7 @@ router.delete(
   '/:id',
   requireMonitorAccess('canDelete', 'Only the owner can delete this monitor'),
   async (req, res) => {
-    const { monitor } = req.access;
-    await monitor.destroy();
-    await MonitorShare.destroy({ where: { monitorId: monitor.id } });
-    await MonitorAlertLog.destroy({ where: { monitorId: monitor.id } });
-    await MonitorCheckLog.destroy({ where: { monitorId: monitor.id } });
-
+    await deleteMonitors([req.access.monitor.id]);
     res.json({ message: 'Monitor deleted successfully' });
   },
 );

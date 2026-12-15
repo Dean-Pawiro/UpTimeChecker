@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { createMonitor, updateMonitor } from '../api/monitors';
+import ClientPicker from './client/ClientPicker';
 
 const INTERVALS = [
   [1, '1 minute'],
@@ -16,15 +17,14 @@ const INTERVALS = [
 const THRESHOLDS = Array.from({ length: 10 }, (_, i) => i + 1);
 
 // Without a `monitor` the form adds a new one.
-const MonitorForm = ({ monitor, onSaved, onCancel }) => {
+const MonitorForm = ({ monitor, initialClientId = null, onSaved, onCancel }) => {
   const [values, setValues] = useState({
     name: monitor?.name || '',
     url: monitor?.url || '',
     intervalMinutes: monitor?.intervalMinutes ?? 5,
     alertThreshold: monitor?.alertThreshold ?? 2,
-    contactName: '',
-    contactEmail: '',
   });
+  const [chosenClient, setChosenClient] = useState({ clientId: monitor?.clientId ?? initialClientId });
   const [error, setError] = useState('');
 
   const handleChange = (e) => setValues({ ...values, [e.target.name]: e.target.value });
@@ -37,9 +37,7 @@ const MonitorForm = ({ monitor, onSaved, onCancel }) => {
       url: values.url,
       intervalMinutes: Number(values.intervalMinutes),
       alertThreshold: Number(values.alertThreshold),
-      // Left out when empty, which keeps an existing contact as it is.
-      contactName: values.contactName.trim() || undefined,
-      contactEmail: values.contactEmail.trim() || undefined,
+      ...chosenClient,
     };
     try {
       onSaved(monitor ? await updateMonitor(monitor.id, payload) : await createMonitor(payload));
@@ -72,14 +70,12 @@ const MonitorForm = ({ monitor, onSaved, onCancel }) => {
           ))}
         </select>
       </div>
-      <div className="form-row">
-        <label htmlFor="contactName">Contact Name (optional)</label>
-        <input id="contactName" name="contactName" type="text" value={values.contactName} onChange={handleChange} placeholder="Client Name" />
-      </div>
-      <div className="form-row">
-        <label htmlFor="contactEmail">Contact Email (optional)</label>
-        <input id="contactEmail" name="contactEmail" type="email" value={values.contactEmail} onChange={handleChange} placeholder="client@email.com" />
-      </div>
+      <ClientPicker
+        value={chosenClient}
+        onChange={setChosenClient}
+        currentClientId={monitor?.clientId}
+        allowNone={Boolean(monitor)}
+      />
       {error && <div className="alert error">{error}</div>}
       <div className="monitor-actions">
         <button className="btn primary" type="submit">{monitor ? 'Update' : 'Add Monitor'}</button>

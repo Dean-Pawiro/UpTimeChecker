@@ -4,6 +4,7 @@ import AppVersion from './AppVersion';
 const LINKS = [
   { page: 'dashboard', label: 'Dashboard' },
   { page: 'monitors', label: 'Monitors' },
+  { page: 'clients', label: 'Clients' },
   { page: 'users', label: 'Users', adminOnly: true },
   { page: 'settings', label: 'Settings', adminOnly: true },
 ];

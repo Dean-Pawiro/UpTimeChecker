@@ -497,6 +497,7 @@
 }
 
 .form-row input,
+.form-row textarea,
 .form-row select,
 .search {
   border: 1px solid #324a77;
@@ -982,3 +983,29 @@
 }
 .notif-item span { color: #ff6b7d; font-size: 13px; }
 .notif-item small { color: #93acd8; font-size: 11px; }
+
+/* Clients */
+.log-badge.unknown {
+  background: rgba(147, 172, 216, 0.15);
+  color: #b7caec;
+  border: 1px solid rgba(147, 172, 216, 0.4);
+}
+.client-row { align-items: flex-start; }
+.client-main { min-width: 0; overflow-wrap: anywhere; }
+.client-notes { white-space: pre-line; }
+.client-monitors { display: grid; gap: 6px; margin: 10px 0 0; padding: 0; list-style: none; }
+.client-monitor { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.client-monitor .monitor-meta { margin: 0; }
+.link-btn {
+  padding: 0;
+  border: none;
+  background: none;
+  color: #6e95ff;
+  font: inherit;
+  text-align: left;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.dialog-choices { display: grid; gap: 8px; margin: 12px 0; padding: 0; border: none; }
+.dialog-choices input { margin-right: 8px; }
+.dialog-choices legend { margin-bottom: 6px; }
