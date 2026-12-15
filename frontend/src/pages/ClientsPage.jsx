@@ -76,13 +76,13 @@ const ClientsPage = () => {
         <div className="panel-head">
           <h2>All clients{clients && ` (${visible.length})`}</h2>
           <div className="toolbar">
-            <input className="input search" type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search by name or website" aria-label="Search clients" />
+            <input className="input search" type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search" aria-label="Search by name or website" />
           </div>
         </div>
 
         {!clients && !error && <Loading label="Loading clients..." />}
         {clients && visible.length === 0 && (
-          <p className="empty">{clients.length === 0 ? 'No clients yet. Add your first client.' : 'No client matches your search.'}</p>
+          <p className="empty">{clients.length === 0 ? 'No clients yet. Add your first client.' : 'No client matches your search'}</p>
         )}
         <div className="rows">
           {visible.map((client) => (

@@ -1,5 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router';
+import { formatPercent } from '../utils/format';
 import StatusBadge from './StatusBadge';
 
 const BAR_CLASS = { UP: 'up', DOWN: 'down' };
@@ -23,7 +24,7 @@ const MonitorRow = ({ monitor, onDelete }) => {
           {bars.map((status, index) => <span key={index} className={`bar ${BAR_CLASS[status] || ''}`} />)}
         </div>
         <p className="subtext">
-          {hasChecks ? `Last 24 hours: ${availability}% up, ${downCount} of ${upCount + downCount} checks failed` : 'No checks in the last 24 hours'}
+          {hasChecks ? `Last 24 hours: ${formatPercent(availability)} up, ${downCount} of ${upCount + downCount} checks failed` : 'No checks in the last 24 hours'}
         </p>
       </div>
       {onDelete && monitor.canDelete && (

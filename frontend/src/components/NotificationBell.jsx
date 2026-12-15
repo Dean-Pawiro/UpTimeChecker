@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { formatDateTime } from '../utils/format';
 import StatusBadge from './StatusBadge';
+import Icon from './ui/Icon';
 
 const STORAGE_KEY = 'dismissedOutages';
 
@@ -18,10 +19,7 @@ const readDismissed = () => {
 const outageKey = (monitor) => `${monitor.id}@${monitor.currentStatusSinceAt}`;
 
 const BellIcon = () => (
-  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" />
-    <path d="M13.73 21a2 2 0 0 1-3.46 0" />
-  </svg>
+  <Icon name="bell" />
 );
 
 // Sites that are down now and were not dismissed yet.

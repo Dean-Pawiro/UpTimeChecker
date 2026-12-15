@@ -73,11 +73,11 @@ const TeamAccessPanel = ({ monitorId, owner, shares, loadError, onChanged }) => 
         <TextField id="inviteEmail" label="Email of an existing user" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="teammate@example.com" required />
         <SelectField id="inviteRole" label="Role" options={ROLES} value={role} onChange={(e) => setRole(e.target.value)} />
         <div className="actions">
-          <button type="submit" className="btn primary">Give access</button>
+          <button type="submit" className="btn">Give access</button>
         </div>
       </form>
 
-      {shares.length === 0 && !loadError && <p className="empty">Not shared with anyone yet.</p>}
+      {shares.length === 0 && !loadError && <p className="empty">Not shared with anyone yet</p>}
       <div className="rows">
         {shares.map((share) => (
           <ShareRow

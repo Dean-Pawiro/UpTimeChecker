@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router';
 import { LANGUAGE_LABELS } from '../../utils/clients';
-import { formatDateTime } from '../../utils/format';
+import { formatDateTime, formatPercent } from '../../utils/format';
 import { monthLabel } from '../../utils/months';
 import StatusBadge from '../StatusBadge';
 
@@ -12,7 +12,7 @@ const ClientMonitor = ({ monitor }) => {
       <StatusBadge status={monitor.currentStatus} />
       {monitor.canOpen ? <Link to={`/monitors/${monitor.id}`}>{name}</Link> : <span>{name}</span>}
       <span className="subtext">
-        {monitor.uptime30d === null ? 'no checks yet' : `${monitor.uptime30d}% up in 30 days`}
+        {monitor.uptime30d === null ? 'no checks yet' : `${formatPercent(monitor.uptime30d)} up in 30 days`}
       </span>
     </li>
   );
@@ -33,7 +33,7 @@ const ClientRow = ({ client, onEdit, onDelete, onAddMonitor }) => (
           : 'never'}
       </p>
       {client.monitors.length === 0 ? (
-        <p className="subtext">No monitors yet.</p>
+        <p className="subtext">No monitors yet</p>
       ) : (
         <ul className="client-monitors">
           {client.monitors.map((monitor) => <ClientMonitor key={monitor.id} monitor={monitor} />)}
@@ -42,7 +42,7 @@ const ClientRow = ({ client, onEdit, onDelete, onAddMonitor }) => (
     </div>
     {client.canEdit && (
       <div className="actions">
-        <Link className="btn primary" to={`/clients/${client.id}/update`}>Send template</Link>
+        <Link className="btn" to={`/clients/${client.id}/update`}>Send template</Link>
         <button className="btn" type="button" onClick={onAddMonitor}>Add monitor</button>
         <button className="btn" type="button" onClick={onEdit}>Edit</button>
         <button className="btn danger" type="button" onClick={onDelete}>Delete</button>

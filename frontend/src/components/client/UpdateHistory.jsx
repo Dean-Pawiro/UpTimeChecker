@@ -12,7 +12,7 @@ const STATUS = {
 const UpdateHistory = ({ updates }) => (
   <section className="panel">
     <div className="panel-head"><h2>Sent before</h2></div>
-    {updates.length === 0 && <p className="empty">No updates sent to this client yet.</p>}
+    {updates.length === 0 && <p className="empty">No updates sent to this client yet</p>}
     <div className="rows">
       {updates.map((update) => (
         <div className="row" key={update.id}>

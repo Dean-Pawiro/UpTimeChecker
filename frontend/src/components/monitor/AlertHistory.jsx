@@ -23,7 +23,7 @@ const AlertHistory = ({ monitorId }) => {
 
   if (error) return <ErrorMessage message={error} />;
   if (!alerts) return <Loading label="Loading alerts..." />;
-  if (alerts.length === 0) return <p className="empty">No alerts yet.</p>;
+  if (alerts.length === 0) return <p className="empty">No alerts yet</p>;
 
   return (
     <div className="table-wrap">

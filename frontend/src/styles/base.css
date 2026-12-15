@@ -7,6 +7,7 @@ body {
   background: var(--color-background);
   color: var(--color-text);
   font: var(--text-body) / 1.5 var(--font);
+  font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -14,7 +15,9 @@ h1, h2, h3, p, ul { margin: 0; }
 h1 { font-size: var(--text-title); line-height: 1.25; }
 h2 { font-size: var(--text-large); line-height: 1.35; }
 h3 { font-size: var(--text-body); }
-h1, h2, h3 { text-wrap: balance; }
+h1, h2, h3 { font-weight: var(--weight-heading); text-wrap: balance; }
+
+.icon { flex: none; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 
 button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }

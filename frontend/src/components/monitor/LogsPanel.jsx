@@ -61,13 +61,13 @@ const LogsPanel = ({ logs, period, onPeriodChange, canClear, onClear }) => {
         <TextField id="fromDate" name="fromDate" label="From" type="date" value={dates.fromDate} onChange={handleChange} />
         <TextField id="toDate" name="toDate" label="To" type="date" value={dates.toDate} onChange={handleChange} />
         <div className="actions">
-          <button type="submit" className="btn primary">Show period</button>
+          <button type="submit" className="btn">Show period</button>
           <button type="button" className="btn" onClick={resetDates}>This month</button>
         </div>
       </form>
 
       {logs.length === 0 ? (
-        <p className="empty">No checks in this period.</p>
+        <p className="empty">No checks in this period</p>
       ) : (
         <>
           <div className="table-wrap">

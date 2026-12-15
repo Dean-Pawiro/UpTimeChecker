@@ -1,8 +1,8 @@
 /* Key figures */
 .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--space-3); margin-bottom: var(--space-4); }
 .stat { padding: var(--space-4); border: 1px solid var(--color-border); border-radius: var(--radius-large); background: var(--color-surface); }
-.stat h2 { color: var(--color-text-muted); font-size: var(--text-small); font-weight: 600; }
-.stat p { margin-top: var(--space-1); font-size: var(--text-figure); font-weight: 700; line-height: 1.2; }
+.stat h2 { color: var(--color-text-muted); font-size: var(--text-small); font-weight: 400; }
+.stat p { margin-top: var(--space-1); font-size: var(--text-figure); font-weight: var(--weight-heading); line-height: 1.2; }
 .stat .badge { font-size: var(--text-large); }
 .panel > .stats { margin: var(--space-3) 0 0; }
 .panel > .stats .stat { background: var(--color-background); }
@@ -18,9 +18,9 @@ button.bar:hover { filter: brightness(1.3); }
 
 .legend { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-4); margin-top: var(--space-2); color: var(--color-text-muted); font-size: var(--text-small); }
 .legend span { display: inline-flex; align-items: flex-end; gap: var(--space-2); }
-.legend i { display: inline-block; width: 6px; height: 16px; }
-.legend .bar { height: 5px; }
-.legend .bar.up { height: 10px; }
+.legend i { display: inline-block; width: 8px; height: 16px; }
+.legend .bar { height: 4px; }
+.legend .bar.up { height: 12px; }
 .legend .bar.down { height: 16px; }
 
 /* Response time chart */
@@ -28,7 +28,7 @@ button.bar:hover { filter: brightness(1.3); }
 .chart-value { grid-column: 1 / -1; min-height: 1.5em; color: var(--color-text); }
 .chart-y { display: flex; flex-direction: column; justify-content: space-between; text-align: right; font-variant-numeric: tabular-nums; }
 .chart-x { grid-column: 2; display: flex; justify-content: space-between; }
-.chart-plot { position: relative; height: 200px; margin: 0.75em 0; border-radius: var(--radius-small); }
+.chart-plot { position: relative; height: 200px; margin: var(--space-3) 0; border-radius: var(--radius-small); }
 .chart-plot svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .chart-plot line { stroke: var(--color-border); stroke-width: 1; vector-effect: non-scaling-stroke; }
 .chart-plot polyline { fill: none; stroke: var(--color-chart); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
@@ -39,9 +39,10 @@ button.bar:hover { filter: brightness(1.3); }
 .months { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: var(--space-4); margin-top: var(--space-3); }
 .month h3 { margin-bottom: var(--space-2); color: var(--color-text-muted); }
 .days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--space-1); }
-.day { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 44px; padding: 0; border: 1px solid var(--color-border); border-radius: var(--radius-small); background: transparent; color: var(--color-text-muted); font-weight: 600; line-height: 1.1; }
+.day { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 44px; padding: 0; border: 1px solid var(--color-border); border-radius: var(--radius-small); background: transparent; color: var(--color-text-muted); font-weight: var(--weight-label); line-height: 1.1; }
 .day small { font-size: 0.75rem; }
-.day.up { border-color: var(--color-up); background: var(--color-up-background); color: var(--color-up); }
+.day.up { border-color: transparent; background: var(--color-up-background); color: var(--color-text); }
+.day.up small { color: var(--color-up); }
 .day.down { border-color: var(--color-down-mark); background: var(--color-down-background); color: var(--color-down); }
 button.day:hover { filter: brightness(1.2); }
 

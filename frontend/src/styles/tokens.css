@@ -2,18 +2,18 @@
 :root {
   color-scheme: dark;
 
-  /* Surfaces, from back to front */
-  --color-background: #0b1220;
-  --color-surface: #131c2e;
-  --color-surface-raised: #1b2740;
-  --color-input: #0d1526;
-  --color-border: #2c3a55;
-  --color-border-strong: #64748b;
-  --color-overlay: rgb(4 8 16 / 0.72);
+  /* Surfaces, from back to front: almost grey, with a little of the logo's navy */
+  --color-background: #0b0d14;
+  --color-surface: #11141c;
+  --color-surface-raised: #1a1e28;
+  --color-input: #0b0d14;
+  --color-border: rgb(238 240 245 / 0.1);
+  --color-border-strong: #687082;
+  --color-overlay: rgb(5 6 10 / 0.72);
 
   /* Text */
-  --color-text: #f1f5f9;
-  --color-text-muted: #b6c2d6;
+  --color-text: #eef0f5;
+  --color-text-muted: #a3a9b8;
   --color-link: #8ab4ff;
 
   /* Actions */
@@ -25,16 +25,15 @@
   --color-focus: #93c5fd;
 
   /* Status: the colour always comes with an icon, a shape or text */
-  --color-up: #4ade80;
-  --color-up-background: #12301f;
-  --color-down: #fca5a5;
-  --color-down-mark: #ef4444;
-  --color-down-background: #3b1720;
+  --color-up: #4cc38a;
+  --color-up-background: #12261f;
+  --color-down: #ff9592;
+  --color-down-mark: #e5484d;
+  --color-down-background: #34171b;
   --color-warning: #fcd34d;
   --color-warning-background: #372a0c;
-  --color-unknown: #cbd5e1;
-  --color-unknown-mark: #64748b;
-  --color-unknown-background: #263349;
+  --color-unknown: #a3a9b8;
+  --color-unknown-mark: #687082;
 
   /* The line of the response time chart */
   --color-chart: #3b82f6;
@@ -60,8 +59,11 @@
 
   --control-height: 40px;
   --nav-width: 232px;
+  --weight-label: 500;
+  --weight-heading: 600;
+
   --shadow: 0 12px 32px rgb(0 0 0 / 0.45);
-  --transition: 150ms ease-out;
+  --transition: 150ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 /* Easier to hit with a finger */

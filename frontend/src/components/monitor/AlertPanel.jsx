@@ -47,7 +47,7 @@ const RecipientForm = ({ monitor, people, onMonitorChange }) => {
       </fieldset>
       <ErrorMessage message={error} />
       <div className="actions">
-        <button type="submit" className="btn primary">Save recipients</button>
+        <button type="submit" className="btn">Save recipients</button>
       </div>
     </form>
   );

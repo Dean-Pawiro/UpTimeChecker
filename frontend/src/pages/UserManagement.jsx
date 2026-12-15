@@ -9,6 +9,7 @@ import SelectField from '../components/ui/SelectField';
 import TextField from '../components/ui/TextField';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
+import { formatDate } from '../utils/format';
 
 const PROTECTED_EMAIL = 'dean@bitdynamics.sr';
 const EMPTY_USER = { name: '', email: '', password: '', role: 'user' };
@@ -41,7 +42,7 @@ const AddUserForm = ({ onAdded, onCancel }) => {
       <TextField {...field} id="newUserEmail" name="email" label="Email" type="email" value={values.email} />
       <PasswordField {...field} id="newUserPassword" name="password" label="Password (at least 10 characters)" value={values.password} autoComplete="new-password" minLength={10} />
       <SelectField id="newUserRole" name="role" label="Role" options={ROLES} value={values.role} onChange={handleChange} />
-      <p className="subtext">Give them their password yourself: no email is sent.</p>
+      <p className="subtext">Give them their password yourself: no email is sent</p>
       <ErrorMessage message={error} />
       <div className="actions">
         <button className="btn primary" type="submit" disabled={saving}>{saving ? 'Saving...' : 'Add user'}</button>
@@ -55,7 +56,7 @@ const UserRow = ({ user, isSelf, onRoleChange, onDelete }) => (
   <div className="row">
     <div className="row-main">
       <p className="row-title">{user.name}{isSelf && ' (you)'}</p>
-      <p className="subtext">{user.email} • since {new Date(user.createdAt).toLocaleDateString()}</p>
+      <p className="subtext">{user.email} • since {formatDate(user.createdAt)}</p>
     </div>
     {user.email === PROTECTED_EMAIL ? (
       <p className="subtext">{user.role === 'admin' ? 'Admin' : 'User'}, protected account</p>
@@ -132,7 +133,7 @@ const UserManagement = () => {
       <section className="panel">
         <div className="panel-head"><h2>All users{users && ` (${users.length})`}</h2></div>
         {!users && !error && <Loading label="Loading users..." />}
-        {users?.length === 0 && <p className="empty">No users found.</p>}
+        {users?.length === 0 && <p className="empty">No users found</p>}
         <div className="rows">
           {users?.map((user) => (
             <UserRow

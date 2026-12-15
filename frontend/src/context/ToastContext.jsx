@@ -1,4 +1,5 @@
 import React, { createContext, useCallback, useContext, useState } from 'react';
+import Icon from '../components/ui/Icon';
 
 const VISIBLE_MS = 5000;
 const ToastContext = createContext();
@@ -25,7 +26,7 @@ export const ToastProvider = ({ children }) => {
         {toasts.map(({ id, message }) => (
           <div className="toast" key={id}>
             {message}
-            <button type="button" className="btn icon" aria-label="Close message" onClick={() => close(id)}>&times;</button>
+            <button type="button" className="btn icon" aria-label="Close message" onClick={() => close(id)}><Icon name="close" /></button>
           </div>
         ))}
       </div>

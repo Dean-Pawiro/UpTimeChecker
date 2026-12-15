@@ -1,4 +1,5 @@
 import React, { useEffect, useId, useRef } from 'react';
+import Icon from './Icon';
 
 // A window over the page. The browser keeps the focus inside, closes it with
 // Escape and puts the focus back afterwards.
@@ -32,7 +33,7 @@ const Dialog = ({ title, small = false, onClose, children }) => {
     <dialog ref={dialog} className={`dialog ${small ? 'small' : ''}`} aria-labelledby={titleId} onCancel={handleCancel} onMouseDown={closeOnBackdrop}>
       <div className="dialog-head">
         <h2 id={titleId}>{title}</h2>
-        <button type="button" className="btn icon" aria-label="Close" onClick={onClose}>&times;</button>
+        <button type="button" className="btn icon" aria-label="Close" onClick={onClose}><Icon name="close" /></button>
       </div>
       {children}
     </dialog>

@@ -31,7 +31,7 @@ const DayTimeline = ({ monitorId, bars }) => {
   return (
     <section className="panel">
       <h2>Last 24 hours</h2>
-      <p className="subtext">Choose a bar to see its checks.</p>
+      <p className="subtext">Choose a bar to see its checks</p>
       <div className="bars large" role="group" aria-label="Status per half hour. Use the arrow keys to move.">
         {bars.map((status, index) => (
           <button

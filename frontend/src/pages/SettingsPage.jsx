@@ -69,7 +69,7 @@ const TestEmail = () => {
     <section className="panel">
       <div className="panel-head"><h2>Send a test email</h2></div>
       <form className="form" onSubmit={handleSubmit}>
-        <TextField id="testRecipient" label="Send to" type="email" hint="Uses the saved settings." value={recipient} onChange={(e) => setRecipient(e.target.value)} placeholder="you@example.com" />
+        <TextField id="testRecipient" label="Send to" type="email" hint="Uses the saved settings" value={recipient} onChange={(e) => setRecipient(e.target.value)} placeholder="you@example.com" />
         <ErrorMessage message={error} />
         <div className="actions">
           <button className="btn" type="submit" disabled={sending}>{sending ? 'Sending...' : 'Send test email'}</button>
@@ -112,7 +112,7 @@ const SettingsForm = ({ settings, onSaved }) => {
       <div className="field-group">
         <TextField {...field('fromName')} label="From name" placeholder="Bit Dynamics Support" maxLength={255} />
         <TextField {...field('smtpFrom')} label="From email" type="email" placeholder="mailer@example.com" />
-        <TextField {...field('replyTo')} label="Reply-To email" type="email" hint="Leave empty to use the From email." />
+        <TextField {...field('replyTo')} label="Reply-To email" type="email" hint="Leave empty to use the From email" />
       </div>
       <label className="check-row"><input {...checkbox('notificationsEnabled')} />Send emails when a website goes down or comes back up</label>
       <hr />

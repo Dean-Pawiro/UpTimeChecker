@@ -6,6 +6,7 @@ import MonitorRow from '../components/MonitorRow';
 import PageLayout from '../components/PageLayout';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
 import ErrorMessage from '../components/ui/ErrorMessage';
+import Icon from '../components/ui/Icon';
 import Loading from '../components/ui/Loading';
 import { useToast } from '../context/ToastContext';
 import { useMonitors } from '../hooks/useMonitors';
@@ -87,7 +88,7 @@ const MonitorsPage = ({ id }) => {
         <div className="panel-head">
           <h2>Websites{monitors && ` (${visible.length})`}</h2>
           <div className="toolbar">
-            <input className="input search" type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search by name or URL" aria-label="Search monitors" />
+            <input className="input search" type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search" aria-label="Search by name or URL" />
             <select className="input" value={sortField} onChange={(e) => setSortField(e.target.value)} aria-label="Sort by">
               <option value="name">Sort by name</option>
               <option value="status">Sort by status</option>
@@ -98,14 +99,14 @@ const MonitorsPage = ({ id }) => {
               onClick={() => setSortOrder(sortOrder === 'asc' ? 'desc' : 'asc')}
               aria-label={sortOrder === 'asc' ? 'Sorted A to Z. Change to Z to A' : 'Sorted Z to A. Change to A to Z'}
             >
-              {sortOrder === 'asc' ? '↑' : '↓'}
+              <Icon name={sortOrder === 'asc' ? 'arrowUp' : 'arrowDown'} />
             </button>
           </div>
         </div>
 
         {!monitors && !error && <Loading label="Loading monitors..." />}
         {monitors && visible.length === 0 && (
-          <p className="empty">{monitors.length === 0 ? 'No monitors yet. Add your first website.' : 'No monitor matches your search.'}</p>
+          <p className="empty">{monitors.length === 0 ? 'No monitors yet. Add your first website.' : 'No monitor matches your search'}</p>
         )}
         <div className="rows">
           {visible.map((monitor) => (

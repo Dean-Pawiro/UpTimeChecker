@@ -1,12 +1,11 @@
 import React, { useMemo, useState } from 'react';
+import { formatTime } from '../../utils/format';
 import Stat from '../Stat';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 // The size of the drawing itself. The browser stretches it to the space there is.
 const SIZE = 100;
 const GRID = [0, 0.5, 1];
-
-const formatTime = (time) => new Date(time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
 // The checks of the last 24 hours with a response time, oldest first.
 const lastDayWithTimes = (logs) => {
@@ -95,7 +94,7 @@ const ResponseTimeChart = ({ logs }) => {
           </div>
         </>
       ) : (
-        <p className="empty">No response times in the last 24 hours.</p>
+        <p className="empty">No response times in the last 24 hours</p>
       )}
     </section>
   );

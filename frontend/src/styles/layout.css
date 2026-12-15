@@ -13,8 +13,7 @@
   border-right: 1px solid var(--color-border);
   background: var(--color-surface);
 }
-.brand { display: flex; align-items: center; gap: var(--space-2); color: var(--color-text); font-size: var(--text-large); font-weight: 700; text-decoration: none; }
-.brand-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--color-up); }
+.brand { display: flex; align-items: center; gap: var(--space-2); color: var(--color-text); font-size: var(--text-large); font-weight: var(--weight-heading); text-decoration: none; }
 .btn.nav-toggle { display: none; }
 .nav-menu { display: flex; flex: 1; flex-direction: column; gap: var(--space-1); }
 .nav-link {
@@ -24,12 +23,12 @@
   padding: 0 var(--space-3);
   border-radius: var(--radius);
   color: var(--color-text-muted);
-  font-weight: 600;
+  font-weight: var(--weight-label);
   text-decoration: none;
   transition: background-color var(--transition);
 }
 .nav-link:hover { background: var(--color-surface-raised); color: var(--color-text); }
-.nav-link.active { background: var(--color-surface-raised); color: var(--color-text); box-shadow: inset 3px 0 var(--color-link); }
+.nav-link.active { background: var(--color-surface-raised); color: var(--color-text); box-shadow: inset 0 1px 0 var(--color-border); }
 .nav-footer { margin-top: auto; display: grid; gap: var(--space-2); }
 .nav-user { color: var(--color-text-muted); font-size: var(--text-small); overflow-wrap: anywhere; }
 .app-version { color: var(--color-text-muted); font-size: var(--text-small); }

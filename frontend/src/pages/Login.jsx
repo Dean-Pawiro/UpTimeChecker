@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { getSetupStatus } from '../api/auth';
 import AppVersion from '../components/AppVersion';
+import Brand from '../components/Brand';
 import PasswordField from '../components/PasswordField';
 import ErrorMessage from '../components/ui/ErrorMessage';
 import TextField from '../components/ui/TextField';
@@ -14,7 +15,7 @@ const LoginCard = ({ title, children }) => {
   return (
     <main className="login">
       <div className="login-card">
-        <p className="brand"><span className="brand-dot" />UpTimeChecker</p>
+        <p className="brand"><Brand /></p>
         <h1>{title}</h1>
         {children}
         <AppVersion />

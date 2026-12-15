@@ -16,6 +16,8 @@ Versions follow [semantic versioning](https://semver.org): patch for fixes, mino
 ### Changed
 - New design for all pages, with one set of colours, sizes and fonts in `frontend/src/styles/tokens.css`.
 - Up, down and unknown always have an icon, text or shape as well as a colour.
+- The logo is in the menu and on the login page.
+- Dates, times and uptime percentages look the same on every page.
 - The dashboard shows monitors with a problem first.
 - Alert recipients are chosen with checkboxes instead of Ctrl and click.
 - The app can be used with only the keyboard, and buttons are larger on touch screens.
