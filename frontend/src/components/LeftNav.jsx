@@ -1,60 +1,35 @@
 import React from 'react';
 import AppVersion from './AppVersion';
 
-const LeftNav = ({
-  current,
-  showUsers,
-  showSettings,
-  onGoDashboard,
-  onGoMonitors,
-  onGoUsers,
-  onGoSettings,
-}) => {
-  return (
-    <aside className="left-nav">
-      <div className="brand-block">
-        <div className="brand-dot" />
-        <h2>UpTimeChecker</h2>
-      </div>
+const LINKS = [
+  { page: 'dashboard', label: 'Dashboard' },
+  { page: 'monitors', label: 'Monitors' },
+  { page: 'users', label: 'Users', adminOnly: true },
+  { page: 'settings', label: 'Settings', adminOnly: true },
+];
 
-      <nav className="nav-links">
-        <button
-          type="button"
-          className={`nav-link ${current === 'dashboard' ? 'active' : ''}`}
-          onClick={onGoDashboard}
-        >
-          Dashboard
-        </button>
-        <button
-          type="button"
-          className={`nav-link ${current === 'monitors' ? 'active' : ''}`}
-          onClick={onGoMonitors}
-        >
-          Monitors
-        </button>
-        {showUsers && (
-          <button
-            type="button"
-            className={`nav-link ${current === 'users' ? 'active' : ''}`}
-            onClick={onGoUsers}
-          >
-            Users
-          </button>
-        )}
-        {showSettings && (
-          <button
-            type="button"
-            className={`nav-link ${current === 'settings' ? 'active' : ''}`}
-            onClick={onGoSettings}
-          >
-            Settings
-          </button>
-        )}
-      </nav>
+const LeftNav = ({ current, isAdmin, onNavigate }) => (
+  <aside className="left-nav">
+    <div className="brand-block">
+      <div className="brand-dot" />
+      <h2>UpTimeChecker</h2>
+    </div>
 
-      <AppVersion />
-    </aside>
-  );
-};
+    <nav className="nav-links">
+      {LINKS.filter((link) => isAdmin || !link.adminOnly).map((link) => (
+        <button
+          key={link.page}
+          type="button"
+          className={`nav-link ${current === link.page ? 'active' : ''}`}
+          onClick={() => onNavigate(link.page)}
+        >
+          {link.label}
+        </button>
+      ))}
+    </nav>
+
+    <AppVersion />
+  </aside>
+);
 
 export default LeftNav;

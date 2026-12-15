@@ -1,6 +1,5 @@
 import express from 'express';
 import cors from 'cors';
-import dotenv from 'dotenv';
 import sequelize from './config/database.js';
 import authRoutes from './routes/auth.js';
 import monitorRoutes from './routes/monitors.js';
@@ -8,12 +7,11 @@ import settingsRoutes from './routes/settings.js';
 import contactInfoRoutes from './routes/contactInfo.js';
 import serviceRoutes from './routes/service.js';
 import { getAdminFromRequest } from './middleware/auth.js';
+import { errorHandler, notFoundHandler } from './middleware/errors.js';
 import { runMigrations } from './migrations/index.js';
 import { getSenderSummary } from './services/emailService.js';
 import { VERSION } from './utils/version.js';
 import { startMonitoringWorker } from './workers/monitorWorker.js';
-
-dotenv.config();
 
 const app = express();
 const PORT = process.env.PORT || 5002;
@@ -43,10 +41,8 @@ app.get('/health', async (req, res) => {
   res.json(health);
 });
 
-// 404 handler
-app.use((req, res) => {
-  res.status(404).json({ error: 'Route not found' });
-});
+app.use(notFoundHandler);
+app.use(errorHandler);
 
 // Initialize database and start server
 async function startServer() {
@@ -59,7 +55,11 @@ async function startServer() {
       ? `✓ Database migrations applied: ${applied.join(', ')}`
       : '✓ Database schema is up to date');
 
-    app.listen(PORT, () => {
+    app.listen(PORT, (error) => {
+      if (error) {
+        console.error('Failed to start server:', error);
+        process.exit(1);
+      }
       console.log(`✓ Server running on http://localhost:${PORT}`);
       if (process.env.EXTERNAL_CRON === 'true') {
         console.log('i) External cron mode enabled; internal monitoring worker disabled');

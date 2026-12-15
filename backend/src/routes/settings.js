@@ -23,59 +23,51 @@ function toSafeResponse(settings) {
 
 // GET /settings/email
 router.get('/email', adminMiddleware, async (_req, res) => {
-  try {
-    const settings = await getOrCreateEmailSettings();
-    res.json({ settings: toSafeResponse(settings) });
-  } catch (error) {
-    res.status(500).json({ error: error.message });
-  }
+  const settings = await getOrCreateEmailSettings();
+  res.json({ settings: toSafeResponse(settings) });
 });
 
 // PUT /settings/email
 router.put('/email', adminMiddleware, async (req, res) => {
-  try {
-    const {
-      smtpHost,
-      smtpPort,
-      smtpUser,
-      smtpPassword,
-      smtpFrom,
-      fromName,
-      replyTo,
-      smtpSecure,
-      notificationsEnabled,
-    } = req.body;
+  const {
+    smtpHost,
+    smtpPort,
+    smtpUser,
+    smtpPassword,
+    smtpFrom,
+    fromName,
+    replyTo,
+    smtpSecure,
+    notificationsEnabled,
+  } = req.body || {};
 
-    const newReplyTo = String(replyTo || '').trim();
-    if (newReplyTo && !isValidEmail(newReplyTo)) {
-      return res.status(400).json({ error: 'Reply-To must be a valid email address' });
-    }
-
-    const settings = await getOrCreateEmailSettings();
-
-    if (smtpHost !== undefined) settings.smtpHost = String(smtpHost || '').trim() || null;
-    if (smtpPort !== undefined) settings.smtpPort = Number(smtpPort) || 587;
-    if (smtpUser !== undefined) settings.smtpUser = String(smtpUser || '').trim() || null;
-    if (smtpFrom !== undefined) settings.smtpFrom = String(smtpFrom || '').trim() || null;
-    if (fromName !== undefined) settings.fromName = String(fromName || '').trim().slice(0, 255) || null;
-    if (replyTo !== undefined) settings.replyTo = newReplyTo || null;
-    if (smtpSecure !== undefined) settings.smtpSecure = Boolean(smtpSecure);
-    if (notificationsEnabled !== undefined) settings.notificationsEnabled = Boolean(notificationsEnabled);
-
-    // Keep existing password unless explicitly changed.
-    if (smtpPassword !== undefined) {
-      const trimmed = String(smtpPassword || '');
-      if (trimmed.length > 0) {
-        settings.smtpPassword = trimmed;
-      }
-    }
-
-    await settings.save();
-
-    res.json({ message: 'Email settings updated', settings: toSafeResponse(settings) });
-  } catch (error) {
-    res.status(500).json({ error: error.message });
+  const newReplyTo = String(replyTo || '').trim();
+  if (newReplyTo && !isValidEmail(newReplyTo)) {
+    return res.status(400).json({ error: 'Reply-To must be a valid email address' });
   }
+
+  const settings = await getOrCreateEmailSettings();
+
+  if (smtpHost !== undefined) settings.smtpHost = String(smtpHost || '').trim() || null;
+  if (smtpPort !== undefined) settings.smtpPort = Number(smtpPort) || 587;
+  if (smtpUser !== undefined) settings.smtpUser = String(smtpUser || '').trim() || null;
+  if (smtpFrom !== undefined) settings.smtpFrom = String(smtpFrom || '').trim() || null;
+  if (fromName !== undefined) settings.fromName = String(fromName || '').trim().slice(0, 255) || null;
+  if (replyTo !== undefined) settings.replyTo = newReplyTo || null;
+  if (smtpSecure !== undefined) settings.smtpSecure = Boolean(smtpSecure);
+  if (notificationsEnabled !== undefined) settings.notificationsEnabled = Boolean(notificationsEnabled);
+
+  // Keep existing password unless explicitly changed.
+  if (smtpPassword !== undefined) {
+    const trimmed = String(smtpPassword || '');
+    if (trimmed.length > 0) {
+      settings.smtpPassword = trimmed;
+    }
+  }
+
+  await settings.save();
+
+  res.json({ message: 'Email settings updated', settings: toSafeResponse(settings) });
 });
 
 // POST /settings/email/test
@@ -90,7 +82,8 @@ router.post('/email/test', adminMiddleware, async (req, res) => {
 
     res.json({ message: `Test email sent to ${result.recipient}` });
   } catch (error) {
-    res.status(500).json({ error: error.message });
+    // The admin needs the mail server's own message to fix the settings.
+    res.status(502).json({ error: error.message });
   }
 });
 

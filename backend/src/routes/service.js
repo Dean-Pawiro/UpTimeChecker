@@ -4,35 +4,18 @@ import { runMonitoringCycle } from '../workers/monitorWorker.js';
 
 const router = express.Router();
 
+// Lets the scheduler in with the `x-cron-secret` header, and otherwise asks for
+// a login. Without a configured CRON_SECRET anyone may trigger a cycle.
+function allowCron(req, res, next) {
+  const cronSecret = process.env.CRON_SECRET;
+  if (!cronSecret || req.get('x-cron-secret') === cronSecret) return next();
+  return authMiddleware(req, res, next);
+}
+
 // POST /service/run-checks - trigger a single monitoring cycle
-// Access allowed either by a valid authenticated user or by providing
-// an `x-cron-secret` header that matches `process.env.CRON_SECRET`.
-router.post('/run-checks', async (req, res) => {
-  try {
-    const cronSecret = process.env.CRON_SECRET;
-    const provided = req.get('x-cron-secret');
-
-    // If no cron secret configured, allow anonymous trigger (convenient for quick setup).
-    if (!cronSecret) {
-      await runMonitoringCycle();
-      return res.json({ ok: true, message: 'Monitoring cycle triggered (no cron secret configured)'});
-    }
-
-    // If provided secret matches configured secret, allow.
-    if (provided && provided === cronSecret) {
-      await runMonitoringCycle();
-      return res.json({ ok: true, message: 'Monitoring cycle triggered (cron secret)'});
-    }
-
-    // Otherwise require authenticated user
-    return authMiddleware(req, res, async () => {
-      await runMonitoringCycle();
-      res.json({ ok: true, message: 'Monitoring cycle triggered (auth)'});
-    });
-  } catch (err) {
-    console.error('Failed to trigger monitoring cycle:', err);
-    res.status(500).json({ error: err.message });
-  }
+router.post('/run-checks', allowCron, async (req, res) => {
+  await runMonitoringCycle();
+  res.json({ ok: true, message: 'Monitoring cycle triggered' });
 });
 
 export default router;

@@ -2,6 +2,28 @@
 
 Versions follow [semantic versioning](https://semver.org): patch for fixes, minor for features, major for breaking changes.
 
+## 1.2.0 (unreleased)
+
+### Added
+- Deleting a monitor and clearing its logs ask for confirmation first.
+- An expired login returns you to the login page instead of showing errors.
+
+### Changed
+- Updated all packages, including React 19, Vite 8, Express 5 and nodemailer 10. Node.js 22.12 or newer is required.
+- Split the monitor details page and the monitor routes into smaller files, and moved all backend calls in the frontend into `frontend/src/api`.
+- The dashboard and the monitor list refresh every minute.
+- The dashboard shows how many monitors are down, instead of a "Paused" number that was always 0.
+- Server errors show a general message. The details are in the server log.
+
+### Fixed
+- "Currently Up" on the dashboard counted every monitor, including those that were down.
+- "Clear Logs" did nothing.
+- A dismissed notification came back after a few seconds while the site was still down.
+- Deleting a monitor left its check logs in the database.
+
+### Removed
+- The unused `axios` package and `/api` development proxy.
+
 ## 1.1.0 (2026-12-15)
 
 ### Added

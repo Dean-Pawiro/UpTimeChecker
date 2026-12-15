@@ -7,6 +7,8 @@ Full-stack uptime monitoring app with Node.js/Express backend and Vite/React fro
 
 ### 1. Install dependencies
 
+Needs Node.js 22.12 or newer, and MySQL or MariaDB.
+
 Backend:
 ```bash
 cd backend
@@ -41,7 +43,7 @@ Backend: http://localhost:5002
 Create a `.env` file in the `backend` folder:
 ```
 PORT=5002
-JWT_SECRET=your_jwt_secret_key
+JWT_SECRET=a_long_random_text
 NODE_ENV=development
 DB_HOST=localhost
 DB_PORT=3306
