@@ -48,15 +48,4 @@ DB_PORT=3306
 DB_USER=your_db_user
 DB_PASSWORD=your_db_password
 DB_NAME=uptime_checker
-```
 
-## Deploying
-
-1. Create a MySQL database in Hostinger control panel
-2. Update `.env` in backend with DB credentials
-3. Upload backend folder, install dependencies, and run `npm start`
-4. Build frontend (`npm run build`), upload `dist` to `public_html`
-
----
-For more details, see comments in the code or ask for help!
-If it works locally, it will work on Hostinger!
