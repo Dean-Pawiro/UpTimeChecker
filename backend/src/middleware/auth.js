@@ -28,3 +28,10 @@ export const adminMiddleware = (req, res, next) => {
     next();
   });
 };
+
+// For public routes that show admins a little more. Never sends a response.
+export const getAdminFromRequest = (req) => {
+  const token = req.headers.authorization?.split(' ')[1];
+  const decoded = token ? verifyToken(token) : null;
+  return decoded?.role === 'admin' ? decoded : null;
+};

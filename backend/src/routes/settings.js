@@ -1,5 +1,6 @@
 import express from 'express';
 import { adminMiddleware } from '../middleware/auth.js';
+import { isValidEmail } from '../utils/emailFormat.js';
 import { getOrCreateEmailSettings, sendTestEmail } from '../services/emailService.js';
 
 const router = express.Router();
@@ -12,6 +13,8 @@ function toSafeResponse(settings) {
     smtpUser: settings.smtpUser,
     smtpPassword: settings.smtpPassword ? '********' : '',
     smtpFrom: settings.smtpFrom,
+    fromName: settings.fromName,
+    replyTo: settings.replyTo,
     smtpSecure: settings.smtpSecure,
     notificationsEnabled: settings.notificationsEnabled,
     hasPassword: Boolean(settings.smtpPassword),
@@ -37,9 +40,16 @@ router.put('/email', adminMiddleware, async (req, res) => {
       smtpUser,
       smtpPassword,
       smtpFrom,
+      fromName,
+      replyTo,
       smtpSecure,
       notificationsEnabled,
     } = req.body;
+
+    const newReplyTo = String(replyTo || '').trim();
+    if (newReplyTo && !isValidEmail(newReplyTo)) {
+      return res.status(400).json({ error: 'Reply-To must be a valid email address' });
+    }
 
     const settings = await getOrCreateEmailSettings();
 
@@ -47,6 +57,8 @@ router.put('/email', adminMiddleware, async (req, res) => {
     if (smtpPort !== undefined) settings.smtpPort = Number(smtpPort) || 587;
     if (smtpUser !== undefined) settings.smtpUser = String(smtpUser || '').trim() || null;
     if (smtpFrom !== undefined) settings.smtpFrom = String(smtpFrom || '').trim() || null;
+    if (fromName !== undefined) settings.fromName = String(fromName || '').trim().slice(0, 255) || null;
+    if (replyTo !== undefined) settings.replyTo = newReplyTo || null;
     if (smtpSecure !== undefined) settings.smtpSecure = Boolean(smtpSecure);
     if (notificationsEnabled !== undefined) settings.notificationsEnabled = Boolean(notificationsEnabled);
 

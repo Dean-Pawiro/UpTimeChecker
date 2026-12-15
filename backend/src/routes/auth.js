@@ -3,40 +3,52 @@ import { hashPassword, comparePassword } from '../utils/password.js';
 import { generateToken } from '../utils/jwt.js';
 import { authMiddleware, adminMiddleware } from '../middleware/auth.js';
 import User from '../models/User.js';
+import { isValidEmail } from '../utils/emailFormat.js';
 
 const router = express.Router();
 
-// POST /auth/register
+const MIN_PASSWORD_LENGTH = 10;
+
+// Returns an error message, or null when the details are fine.
+function validateNewUser({ email, password, name }) {
+  if (!email || !password || !name) return 'Email, password, and name are required';
+  if (!isValidEmail(email)) return 'Enter a valid email address';
+  if (typeof password !== 'string' || password.length < MIN_PASSWORD_LENGTH) {
+    return `Password must be at least ${MIN_PASSWORD_LENGTH} characters`;
+  }
+  return null;
+}
+
+// GET /auth/setup - is this a new install without any account yet?
+router.get('/setup', async (req, res) => {
+  try {
+    res.json({ needsSetup: (await User.count()) === 0 });
+  } catch (error) {
+    console.error('Setup check error:', error);
+    res.status(500).json({ error: 'Could not check setup status' });
+  }
+});
+
+// POST /auth/register - creates the first admin on a new install, then closes.
 router.post('/register', async (req, res) => {
   try {
-    const { email, password, name } = req.body;
-
-    // Validation
-    if (!email || !password || !name) {
-      return res.status(400).json({ error: 'Email, password, and name are required' });
+    if ((await User.count()) > 0) {
+      return res.status(403).json({ error: 'Registration is closed. Ask an admin for an account.' });
     }
 
-    // Check if user exists
-    const existingUser = await User.findOne({ where: { email } });
-    if (existingUser) {
-      return res.status(409).json({ error: 'User already exists' });
+    const { email, password, name } = req.body || {};
+    const problem = validateNewUser({ email, password, name });
+    if (problem) {
+      return res.status(400).json({ error: problem });
     }
 
-    // First registered user becomes admin, everyone else is a normal user.
-    const totalUsers = await User.count();
-
-    // Hash password and create user
-    const hashedPassword = await hashPassword(password);
-    const role = totalUsers === 0 ? 'admin' : 'user';
-    
     const user = await User.create({
       email,
-      password: hashedPassword,
+      password: await hashPassword(password),
       name,
-      role,
+      role: 'admin',
     });
 
-    // Generate token
     const token = generateToken(user.id, user.email, user.role);
 
     res.status(201).json({
@@ -46,7 +58,33 @@ router.post('/register', async (req, res) => {
     });
   } catch (error) {
     console.error('Registration error:', error);
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ error: 'Registration failed' });
+  }
+});
+
+// POST /auth/users - add a user (admin only)
+router.post('/users', adminMiddleware, async (req, res) => {
+  try {
+    const { email, password, name, role = 'user' } = req.body || {};
+    const problem = validateNewUser({ email, password, name });
+    if (problem) {
+      return res.status(400).json({ error: problem });
+    }
+    if (!['user', 'admin'].includes(role)) {
+      return res.status(400).json({ error: 'Invalid role. Must be "user" or "admin"' });
+    }
+    if (await User.findOne({ where: { email } })) {
+      return res.status(409).json({ error: 'User already exists' });
+    }
+
+    const user = await User.create({ email, password: await hashPassword(password), name, role });
+    res.status(201).json({
+      message: 'User added successfully',
+      user: { id: user.id, email: user.email, name: user.name, role: user.role }
+    });
+  } catch (error) {
+    console.error('Add user error:', error);
+    res.status(500).json({ error: 'Could not add the user' });
   }
 });
 

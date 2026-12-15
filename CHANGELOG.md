@@ -6,6 +6,33 @@ Versions follow [semantic versioning](https://semver.org): patch for fixes, mino
 
 ### Added
 - The app version is shown in `GET /health`, the left menu and the login page.
+- Each monitor has its own alert threshold: the number of failed checks in a row before a DOWN email goes out (default 2).
+- The monitor details page shows the alert history, including failed and unsent alerts.
+- Alert emails have a "View monitor" link, which needs the new `APP_URL` setting, and BACK UP emails show the outage duration.
+- Email settings have a From name and a Reply-To address. Settings shows the active sender, and so does `GET /health` for admins.
+- Admins can add users on the Users page.
+- Backend tests: `npm test`.
+
+### Changed
+- Registration is closed. It only works on a new install, to create the first admin. New passwords need at least 10 characters.
+- Database changes now run as migrations on startup. Existing data is kept.
+- HTTP 401, 403 and 429 no longer count as DOWN: the site is running but blocks automated checks.
+- Failed checks are retried after 2 and 5 seconds instead of at once, and up to 5 sites are checked at the same time.
+- Alert emails show Suriname time.
+
+### Fixed
+- DOWN alerts were never sent, and BACK UP alerts went out for outages nobody had been told about.
+- An alert that fails to send is tried again on the next check, and one bad address no longer stops the other recipients.
+- Monitors were checked about a minute later than their interval.
+- An error on one monitor no longer stops the checks of the others.
+- Contact info showed the first contact in the database for every monitor.
+
+### Security
+- Contact info can only be read and changed by people with access to the monitor.
+- Names, URLs and errors are escaped in alert emails.
+
+### Removed
+- The Service tab and `GET /service/clients`, which showed every client to any logged-in user.
 
 ## 1.0.0
 

@@ -12,6 +12,7 @@ const MonitorsPage = ({ onBackDashboard, onOpenMonitor, editMonitorId, clearEdit
   const [name, setName] = useState('');
   const [url, setUrl] = useState('');
   const [intervalMinutes, setIntervalMinutes] = useState(5);
+  const [alertThreshold, setAlertThreshold] = useState(2);
   const [editingId, setEditingId] = useState(null);
   const [showForm, setShowForm] = useState(false);
   const [error, setError] = useState('');
@@ -48,6 +49,7 @@ const MonitorsPage = ({ onBackDashboard, onOpenMonitor, editMonitorId, clearEdit
       setName(target.name || '');
       setUrl(target.url);
       setIntervalMinutes(target.intervalMinutes);
+      setAlertThreshold(target.alertThreshold);
       setShowForm(true);
       clearEditTarget();
     }
@@ -87,6 +89,7 @@ const MonitorsPage = ({ onBackDashboard, onOpenMonitor, editMonitorId, clearEdit
     setName('');
     setUrl('');
     setIntervalMinutes(5);
+    setAlertThreshold(2);
     setContactName('');
     setContactEmail('');
     setShowForm(false);
@@ -97,6 +100,7 @@ const MonitorsPage = ({ onBackDashboard, onOpenMonitor, editMonitorId, clearEdit
     setName('');
     setUrl('');
     setIntervalMinutes(5);
+    setAlertThreshold(2);
     setContactName('');
     setContactEmail('');
     setShowForm(true);
@@ -113,6 +117,7 @@ const MonitorsPage = ({ onBackDashboard, onOpenMonitor, editMonitorId, clearEdit
       name,
       url,
       intervalMinutes: Number(intervalMinutes),
+      alertThreshold: Number(alertThreshold),
       contactName: contactName.trim() || undefined,
       contactEmail: contactEmail.trim() || undefined,
     };
@@ -216,6 +221,14 @@ const MonitorsPage = ({ onBackDashboard, onOpenMonitor, editMonitorId, clearEdit
               <option value={240}>4 hours</option>
               <option value={720}>12 hours</option>
               <option value={1440}>24 hours</option>
+            </select>
+          </div>
+          <div className="form-row">
+            <label htmlFor="alertThreshold">Send DOWN alert after</label>
+            <select id="alertThreshold" value={alertThreshold} onChange={(e) => setAlertThreshold(Number(e.target.value))}>
+              {Array.from({ length: 10 }, (_, i) => i + 1).map((count) => (
+                <option key={count} value={count}>{count} failed {count === 1 ? 'check' : 'checks in a row'}</option>
+              ))}
             </select>
           </div>
           <div className="form-row">

@@ -1,23 +1,8 @@
 import express from 'express';
 import { authMiddleware } from '../middleware/auth.js';
-import Monitor from '../models/Monitor.js';
-import ContactInfo from '../models/ContactInfo.js';
 import { runMonitoringCycle } from '../workers/monitorWorker.js';
 
 const router = express.Router();
-
-// GET /service/clients - List all monitors with contact info
-router.get('/clients', authMiddleware, async (req, res) => {
-  try {
-    const clients = await ContactInfo.findAll({
-      include: [{ model: Monitor }],
-      order: [['name', 'ASC']],
-    });
-    res.json({ clients });
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-});
 
 // POST /service/run-checks - trigger a single monitoring cycle
 // Access allowed either by a valid authenticated user or by providing

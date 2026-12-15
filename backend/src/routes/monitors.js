@@ -8,6 +8,10 @@ import MonitorCheckLog from '../models/MonitorCheckLog.js';
 import MonitorShare from '../models/MonitorShare.js';
 import User from '../models/User.js';
 import ContactInfo from '../models/ContactInfo.js';
+import MonitorAlertLog from '../models/MonitorAlertLog.js';
+import { DEFAULT_ALERT_THRESHOLD } from '../services/alertService.js';
+import { getMonitorAccess } from '../services/monitorAccess.js';
+import { parseAlertRecipientUserIds } from '../utils/alertRecipients.js';
 
 const router = express.Router();
 
@@ -100,59 +104,9 @@ function normalizeName(proposedName, url) {
   return deriveNameFromUrl(url);
 }
 
-function parseAlertRecipientUserIds(rawValue, fallbackId = null) {
-  try {
-    const parsed = rawValue ? JSON.parse(rawValue) : [];
-    if (Array.isArray(parsed)) {
-      const normalized = parsed
-        .map((id) => Number(id))
-        .filter((id) => Number.isInteger(id) && id > 0);
-      if (normalized.length > 0) {
-        return [...new Set(normalized)];
-      }
-    }
-  } catch (_err) {
-    // ignore invalid persisted JSON and fall back
-  }
-
-  if (Number.isInteger(fallbackId) && fallbackId > 0) {
-    return [fallbackId];
-  }
-  return [];
-}
-
-async function getMonitorAccess(monitorId, userId) {
-  const monitor = await Monitor.findByPk(monitorId);
-  if (!monitor) {
-    return null;
-  }
-
-  if (monitor.userId === userId) {
-    return {
-      monitor,
-      accessRole: 'owner',
-      canEdit: true,
-      canDelete: true,
-      canManageShares: true,
-    };
-  }
-
-  const share = await MonitorShare.findOne({
-    where: { monitorId: monitor.id, userId },
-  });
-
-  if (!share) {
-    return null;
-  }
-
-  const isAdminShare = share.role === 'admin';
-  return {
-    monitor,
-    accessRole: share.role,
-    canEdit: isAdminShare,
-    canDelete: false,
-    canManageShares: isAdminShare,
-  };
+function parseAlertThreshold(value) {
+  const threshold = Number(value);
+  return Number.isInteger(threshold) && threshold >= 1 && threshold <= 10 ? threshold : null;
 }
 
 function withAccess(monitor, access) {
@@ -315,7 +269,7 @@ router.get('/', authMiddleware, async (req, res) => {
 // POST /monitors - create a new monitor
 router.post('/', authMiddleware, async (req, res) => {
   try {
-    const { url, name, intervalMinutes, contactName, contactEmail } = req.body;
+    const { url, name, intervalMinutes, alertThreshold, contactName, contactEmail } = req.body;
     const normalizedUrl = normalizeUrl(url);
     if (!normalizedUrl) {
       return res.status(400).json({ error: 'A valid URL is required' });
@@ -326,11 +280,17 @@ router.post('/', authMiddleware, async (req, res) => {
       return res.status(400).json({ error: 'Interval must be an integer between 1 and 1440 minutes' });
     }
 
+    const threshold = parseAlertThreshold(alertThreshold ?? DEFAULT_ALERT_THRESHOLD);
+    if (threshold === null) {
+      return res.status(400).json({ error: 'Alert threshold must be a whole number from 1 to 10' });
+    }
+
     const monitor = await Monitor.create({
       userId: req.user.userId,
       url: normalizedUrl,
       name: normalizeName(name, normalizedUrl),
       intervalMinutes: parsedInterval,
+      alertThreshold: threshold,
       currentStatus: 'UNKNOWN',
     });
 
@@ -436,8 +396,6 @@ router.get('/:id/logs', authMiddleware, async (req, res) => {
       where: logsWhere,
       order: [['checkedAt', 'DESC']],
     });
-    // (removed accidental router.get definition inside another function)
-    // (removed misplaced return statement)
 
     // Always return monitor details, summary, bars24h, logs
     const summary = summarizeLogs(logs);
@@ -456,11 +414,41 @@ router.get('/:id/logs', authMiddleware, async (req, res) => {
   }
 });
 
+// GET /monitors/:id/alerts - latest alert attempts
+router.get('/:id/alerts', authMiddleware, async (req, res) => {
+  try {
+    const access = await getMonitorAccess(req.params.id, req.user.userId);
+    if (!access) {
+      return res.status(404).json({ error: 'Monitor not found' });
+    }
+
+    const alerts = await MonitorAlertLog.findAll({
+      where: { monitorId: access.monitor.id },
+      order: [['id', 'DESC']],
+      limit: 50,
+    });
+
+    res.json({
+      alerts: alerts.map((alert) => ({
+        id: alert.id,
+        alertType: alert.alertType,
+        result: alert.result,
+        error: alert.error,
+        attemptedAt: alert.createdAt,
+        // Viewers cannot see who else has access, so not here either.
+        recipientEmail: access.canManageShares ? alert.recipientEmail : null,
+      })),
+    });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
 // PUT /monitors/:id
 router.put('/:id', authMiddleware, async (req, res) => {
   try {
     const { id } = req.params;
-    const { url, name, intervalMinutes, contactName, contactEmail } = req.body;
+    const { url, name, intervalMinutes, alertThreshold, contactName, contactEmail } = req.body;
 
     const access = await getMonitorAccess(id, req.user.userId);
     if (!access) {
@@ -496,6 +484,14 @@ router.put('/:id', authMiddleware, async (req, res) => {
       monitor.intervalMinutes = parsedInterval;
     }
 
+    if (alertThreshold !== undefined) {
+      const threshold = parseAlertThreshold(alertThreshold);
+      if (threshold === null) {
+        return res.status(400).json({ error: 'Alert threshold must be a whole number from 1 to 10' });
+      }
+      monitor.alertThreshold = threshold;
+    }
+
     await monitor.save();
 
     // Handle contact info update (optional)
@@ -529,6 +525,7 @@ router.delete('/:id', authMiddleware, async (req, res) => {
     }
 
     await MonitorShare.destroy({ where: { monitorId: id } });
+    await MonitorAlertLog.destroy({ where: { monitorId: id } });
     await Monitor.destroy({ where: { id, userId: req.user.userId } });
 
     res.json({ message: 'Monitor deleted successfully' });
@@ -602,7 +599,7 @@ router.post('/:id/shares', authMiddleware, async (req, res) => {
 
     const invitedUser = await User.findOne({ where: { email } });
     if (!invitedUser) {
-      return res.status(404).json({ error: 'User not found. Ask them to register first.' });
+      return res.status(404).json({ error: 'User not found. An admin has to add them under Users first.' });
     }
 
     if (invitedUser.id === access.monitor.userId) {

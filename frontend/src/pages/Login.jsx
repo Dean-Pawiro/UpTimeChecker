@@ -1,15 +1,26 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import AppVersion from '../components/AppVersion';
 import './Auth.css';
+
+const API = import.meta.env.VITE_API_URL;
 
 const Login = () => {
   const { login, loading } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
+  const [needsSetup, setNeedsSetup] = useState(false);
   const [showRegister, setShowRegister] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+
+  // Only a new install without any account offers registration.
+  useEffect(() => {
+    fetch(`${API}/auth/setup`)
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data) => setNeedsSetup(Boolean(data?.needsSetup)))
+      .catch(() => {});
+  }, []);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -81,15 +92,18 @@ const Login = () => {
             {loading ? 'Logging in...' : 'Login'}
           </button>
         </form>
-        <p className="auth-link">
-          Don't have an account? 
-          <button 
-            onClick={() => setShowRegister(true)} 
-            className="link-button"
-          >
-            Register here
-          </button>
-        </p>
+        {needsSetup && (
+          <p className="auth-link">
+            No accounts yet.
+            <button
+              type="button"
+              onClick={() => setShowRegister(true)}
+              className="link-button"
+            >
+              Create the first admin
+            </button>
+          </p>
+        )}
         <AppVersion />
       </div>
     </div>

@@ -146,6 +146,7 @@ const API = import.meta.env.VITE_API_URL;
 
 import { useAuth } from '../context/AuthContext';
 import LeftNav from '../components/LeftNav';
+import AlertHistory from '../components/AlertHistory';
 import './UptimeDark.css';
 
 const buildMonthCalendar = (logs, year, month) => {
@@ -598,7 +599,7 @@ const MonitorDetails = ({ monitorId, onBackMonitors, onBackDashboard, onEditMoni
                 <h2>{monitor.name || monitor.url}</h2>
                 <div className="monitor-status-1 ">
                   <p className="subtext">{monitor.url}</p>
-                  <p className="subtext">Interval: every {monitor.intervalMinutes} minute(s)</p>
+                  <p className="subtext">Interval: every {monitor.intervalMinutes} minute(s), DOWN alert after {monitor.alertThreshold} failed check(s)</p>
                   <p className="subtext">Access role: {monitor.accessRole || 'owner'}</p>
                 </div>
                 <div className="monitor-status-2">
@@ -1051,6 +1052,8 @@ const MonitorDetails = ({ monitorId, onBackMonitors, onBackDashboard, onEditMoni
                 Last alert error: {monitor.lastAlertError}
               </div>
             )}
+
+            <AlertHistory monitorId={monitor.id} token={token} />
           </section>
 
           {user?.role === 'admin' && (

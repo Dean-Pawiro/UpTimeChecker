@@ -72,6 +72,35 @@ const Monitor = sequelize.define('Monitor', {
     type: DataTypes.TEXT,
     allowNull: true,
   },
+  // Last status users were told about, which can differ from currentStatus.
+  alertedStatus: {
+    type: DataTypes.STRING(16),
+    allowNull: true,
+  },
+  consecutiveFailures: {
+    type: DataTypes.INTEGER,
+    allowNull: false,
+    defaultValue: 0,
+  },
+  // Failed checks in a row before a DOWN email goes out.
+  alertThreshold: {
+    type: DataTypes.INTEGER,
+    allowNull: false,
+    defaultValue: 2,
+    validate: {
+      min: 1,
+      max: 10,
+    },
+  },
+  // Start of the outage currently being alerted on.
+  alertIncidentAt: {
+    type: DataTypes.DATE,
+    allowNull: true,
+  },
+  downAlertedAt: {
+    type: DataTypes.DATE,
+    allowNull: true,
+  },
   intervalMinutes: {
     type: DataTypes.INTEGER,
     allowNull: false,

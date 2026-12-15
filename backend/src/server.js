@@ -1,16 +1,15 @@
 import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
-import { DataTypes } from 'sequelize';
 import sequelize from './config/database.js';
 import authRoutes from './routes/auth.js';
 import monitorRoutes from './routes/monitors.js';
 import settingsRoutes from './routes/settings.js';
 import contactInfoRoutes from './routes/contactInfo.js';
 import serviceRoutes from './routes/service.js';
-import './models/MonitorCheckLog.js';
-import './models/EmailSettings.js';
-import './models/MonitorShare.js';
+import { getAdminFromRequest } from './middleware/auth.js';
+import { runMigrations } from './migrations/index.js';
+import { getSenderSummary } from './services/emailService.js';
 import { VERSION } from './utils/version.js';
 import { startMonitoringWorker } from './workers/monitorWorker.js';
 
@@ -31,8 +30,17 @@ app.use('/contact-info', contactInfoRoutes);
 app.use('/service', serviceRoutes);
 
 // Health check
-app.get('/health', (req, res) => {
-  res.json({ status: 'Server is running', version: VERSION });
+app.get('/health', async (req, res) => {
+  const health = { status: 'Server is running', version: VERSION };
+  if (getAdminFromRequest(req)) {
+    try {
+      health.emailSender = await getSenderSummary();
+    } catch (error) {
+      console.error('Could not read the email sender for /health:', error);
+      health.emailSender = null;
+    }
+  }
+  res.json(health);
 });
 
 // 404 handler
@@ -46,130 +54,10 @@ async function startServer() {
     await sequelize.authenticate();
     console.log('✓ Database connection established');
 
-    await sequelize.sync({ alter: false });
-    console.log('✓ Database models synchronized');
-
-    const queryInterface = sequelize.getQueryInterface();
-    let monitorTable = {};
-    try {
-      monitorTable = await queryInterface.describeTable('monitors');
-    } catch (e) {
-      console.warn('Could not describe table "monitors" during startup:', e.message || e);
-      // Proceed — sequelize.sync earlier should have created tables where possible.
-      monitorTable = {};
-    }
-    if (!monitorTable.name) {
-      await queryInterface.addColumn('monitors', 'name', {
-        type: DataTypes.STRING(255),
-        allowNull: true,
-      });
-      console.log('✓ Added monitors.name column');
-    }
-
-    if (!monitorTable.currentStatus) {
-      await queryInterface.addColumn('monitors', 'currentStatus', {
-        type: DataTypes.ENUM('UP', 'DOWN', 'UNKNOWN'),
-        allowNull: false,
-        defaultValue: 'UNKNOWN',
-      });
-      console.log('✓ Added monitors.currentStatus column');
-    }
-
-    if (!monitorTable.lastCheckedAt) {
-      await queryInterface.addColumn('monitors', 'lastCheckedAt', {
-        type: DataTypes.DATE,
-        allowNull: true,
-      });
-      console.log('✓ Added monitors.lastCheckedAt column');
-    }
-
-    if (!monitorTable.lastResponseTimeMs) {
-      await queryInterface.addColumn('monitors', 'lastResponseTimeMs', {
-        type: DataTypes.INTEGER,
-        allowNull: true,
-      });
-      console.log('✓ Added monitors.lastResponseTimeMs column');
-    }
-
-    if (!monitorTable.lastError) {
-      await queryInterface.addColumn('monitors', 'lastError', {
-        type: DataTypes.TEXT,
-        allowNull: true,
-      });
-      console.log('✓ Added monitors.lastError column');
-    }
-
-    if (!monitorTable.currentStatusSinceAt) {
-      await queryInterface.addColumn('monitors', 'currentStatusSinceAt', {
-        type: DataTypes.DATE,
-        allowNull: true,
-      });
-      console.log('✓ Added monitors.currentStatusSinceAt column');
-    }
-
-    if (!monitorTable.lastStatusChangeAt) {
-      await queryInterface.addColumn('monitors', 'lastStatusChangeAt', {
-        type: DataTypes.DATE,
-        allowNull: true,
-      });
-      console.log('✓ Added monitors.lastStatusChangeAt column');
-    }
-
-    if (!monitorTable.lastStatusChangeFrom) {
-      await queryInterface.addColumn('monitors', 'lastStatusChangeFrom', {
-        type: DataTypes.STRING(16),
-        allowNull: true,
-      });
-      console.log('✓ Added monitors.lastStatusChangeFrom column');
-    }
-
-    if (!monitorTable.lastStatusChangeTo) {
-      await queryInterface.addColumn('monitors', 'lastStatusChangeTo', {
-        type: DataTypes.STRING(16),
-        allowNull: true,
-      });
-      console.log('✓ Added monitors.lastStatusChangeTo column');
-    }
-
-    if (!monitorTable.lastAlertSentAt) {
-      await queryInterface.addColumn('monitors', 'lastAlertSentAt', {
-        type: DataTypes.DATE,
-        allowNull: true,
-      });
-      console.log('✓ Added monitors.lastAlertSentAt column');
-    }
-
-    if (!monitorTable.lastAlertStatus) {
-      await queryInterface.addColumn('monitors', 'lastAlertStatus', {
-        type: DataTypes.STRING(16),
-        allowNull: true,
-      });
-      console.log('✓ Added monitors.lastAlertStatus column');
-    }
-
-    if (!monitorTable.lastAlertError) {
-      await queryInterface.addColumn('monitors', 'lastAlertError', {
-        type: DataTypes.TEXT,
-        allowNull: true,
-      });
-      console.log('✓ Added monitors.lastAlertError column');
-    }
-
-    if (!monitorTable.alertRecipientUserId) {
-      await queryInterface.addColumn('monitors', 'alertRecipientUserId', {
-        type: DataTypes.INTEGER,
-        allowNull: true,
-      });
-      console.log('✓ Added monitors.alertRecipientUserId column');
-    }
-
-    if (!monitorTable.alertRecipientUserIds) {
-      await queryInterface.addColumn('monitors', 'alertRecipientUserIds', {
-        type: DataTypes.TEXT,
-        allowNull: true,
-      });
-      console.log('✓ Added monitors.alertRecipientUserIds column');
-    }
+    const applied = await runMigrations(sequelize);
+    console.log(applied.length > 0
+      ? `✓ Database migrations applied: ${applied.join(', ')}`
+      : '✓ Database schema is up to date');
 
     app.listen(PORT, () => {
       console.log(`✓ Server running on http://localhost:${PORT}`);

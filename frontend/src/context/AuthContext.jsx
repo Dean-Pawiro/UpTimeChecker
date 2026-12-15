@@ -112,6 +112,29 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
+  const addUser = async (newUser) => {
+    if (!token) return { success: false, error: 'Not authenticated' };
+    try {
+      const response = await fetch(`${API}/auth/users`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(newUser)
+      });
+      const data = await response.json();
+      if (response.ok) {
+        await fetchAllUsers();
+        return { success: true };
+      } else {
+        return { success: false, error: data.error };
+      }
+    } catch (error) {
+      return { success: false, error: error.message };
+    }
+  };
+
   const updateUserRole = async (userId, role) => {
     if (!token) return { success: false, error: 'Not authenticated' };
     try {
@@ -157,7 +180,7 @@ export const AuthProvider = ({ children }) => {
   };
 
   return (
-    <AuthContext.Provider value={{ user, token, loading, users, register, login, logout, fetchAllUsers, updateUserRole, deleteUser }}>
+    <AuthContext.Provider value={{ user, token, loading, users, register, login, logout, fetchAllUsers, addUser, updateUserRole, deleteUser }}>
       {children}
     </AuthContext.Provider>
   );

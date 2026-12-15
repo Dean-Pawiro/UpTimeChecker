@@ -30,6 +30,10 @@ const SettingsPage = ({ onGoDashboard, onGoMonitors, onGoUsers }) => {
   const [smtpUser, setSmtpUser] = useState('');
   const [smtpPassword, setSmtpPassword] = useState('');
   const [smtpFrom, setSmtpFrom] = useState('');
+  const [fromName, setFromName] = useState('');
+  const [replyTo, setReplyTo] = useState('');
+  // What the server uses now, as opposed to unsaved edits in the form.
+  const [activeSender, setActiveSender] = useState(null);
   const [smtpSecure, setSmtpSecure] = useState(false);
   const [notificationsEnabled, setNotificationsEnabled] = useState(false);
   const [hasPassword, setHasPassword] = useState(false);
@@ -52,6 +56,9 @@ const SettingsPage = ({ onGoDashboard, onGoMonitors, onGoUsers }) => {
       }
 
       const s = data.settings;
+      setActiveSender(s);
+      setFromName(s.fromName || '');
+      setReplyTo(s.replyTo || '');
       setSmtpHost(s.smtpHost || '');
       setSmtpPort(s.smtpPort || 587);
       setSmtpUser(s.smtpUser || '');
@@ -92,6 +99,8 @@ const SettingsPage = ({ onGoDashboard, onGoMonitors, onGoUsers }) => {
           smtpUser,
           smtpPassword,
           smtpFrom,
+          fromName,
+          replyTo,
           smtpSecure,
           notificationsEnabled,
         }),
@@ -103,6 +112,7 @@ const SettingsPage = ({ onGoDashboard, onGoMonitors, onGoUsers }) => {
         return;
       }
 
+      setActiveSender(data.settings);
       setSuccess('Email settings saved successfully');
       if (smtpPassword.trim().length > 0) {
         setSmtpPassword('');
@@ -187,6 +197,22 @@ const SettingsPage = ({ onGoDashboard, onGoMonitors, onGoUsers }) => {
         {error && <div className="alert error">{error}</div>}
         {success && <div className="alert success">{success}</div>}
 
+        {activeSender && (
+          <section className="panel">
+            <div className="panel-head split">
+              <h2>Active Sender</h2>
+              <span className={`log-badge ${activeSender.notificationsEnabled ? 'up' : 'down'}`}>
+                Notifications {activeSender.notificationsEnabled ? 'ON' : 'OFF'}
+              </span>
+            </div>
+            <div className="log-meta-grid">
+              <p className="subtext">From: {activeSender.fromName ? `${activeSender.fromName} <${activeSender.smtpFrom || 'not set'}>` : (activeSender.smtpFrom || 'not set')}</p>
+              <p className="subtext">Reply-To: {activeSender.replyTo || 'same as From'}</p>
+              <p className="subtext">Mail server: {activeSender.smtpHost ? `${activeSender.smtpHost}:${activeSender.smtpPort}` : 'not set'}</p>
+            </div>
+          </section>
+        )}
+
         <section className="panel">
           <div className="panel-head">
             <h2>Email Notifications</h2>
@@ -219,6 +245,16 @@ const SettingsPage = ({ onGoDashboard, onGoMonitors, onGoUsers }) => {
               <div className="form-row">
                 <label htmlFor="smtpFrom">From Email</label>
                 <input id="smtpFrom" type="email" value={smtpFrom} onChange={(e) => setSmtpFrom(e.target.value)} placeholder="mailer@bitdynamics.sr" />
+              </div>
+
+              <div className="form-row">
+                <label htmlFor="fromName">From Name</label>
+                <input id="fromName" type="text" value={fromName} onChange={(e) => setFromName(e.target.value)} placeholder="Bit Dynamics Support" maxLength={255} />
+              </div>
+
+              <div className="form-row">
+                <label htmlFor="replyTo">Reply-To Email</label>
+                <input id="replyTo" type="email" value={replyTo} onChange={(e) => setReplyTo(e.target.value)} placeholder="Leave empty to use the From email" />
               </div>
 
               <div className="form-row checkbox-row">

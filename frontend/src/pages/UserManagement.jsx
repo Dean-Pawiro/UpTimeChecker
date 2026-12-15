@@ -3,10 +3,14 @@ import { useAuth } from '../context/AuthContext';
 import LeftNav from '../components/LeftNav';
 import './UptimeDark.css';
 
+const emptyUser = { name: '', email: '', password: '', role: 'user' };
+
 const UserManagement = ({ onGoDashboard, onGoMonitors, onGoSettings }) => {
-  const { user, users, fetchAllUsers, updateUserRole, deleteUser, loading, logout } = useAuth();
+  const { user, users, fetchAllUsers, addUser, updateUserRole, deleteUser, loading, logout } = useAuth();
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
+  const [newUser, setNewUser] = useState(emptyUser);
+  const [adding, setAdding] = useState(false);
 
   useEffect(() => {
     loadUsers();
@@ -15,6 +19,25 @@ const UserManagement = ({ onGoDashboard, onGoMonitors, onGoSettings }) => {
   const loadUsers = async () => {
     const result = await fetchAllUsers();
     if (!result.success) {
+      setError(result.error);
+    }
+  };
+
+  const handleNewUserChange = (e) => {
+    setNewUser({ ...newUser, [e.target.name]: e.target.value });
+  };
+
+  const handleAddUser = async (e) => {
+    e.preventDefault();
+    setError('');
+    setSuccess('');
+    setAdding(true);
+    const result = await addUser(newUser);
+    setAdding(false);
+    if (result.success) {
+      setNewUser(emptyUser);
+      setSuccess('User added. Give them their password yourself: no email is sent.');
+    } else {
       setError(result.error);
     }
   };
@@ -89,6 +112,36 @@ const UserManagement = ({ onGoDashboard, onGoMonitors, onGoSettings }) => {
 
         {error && <div className="error-message">{error}</div>}
         {success && <div className="success-message">{success}</div>}
+
+        <section className="panel">
+          <div className="panel-head">
+            <h2>Add User</h2>
+          </div>
+          <form className="monitor-form" onSubmit={handleAddUser}>
+            <div className="form-row">
+              <label htmlFor="newUserName">Name</label>
+              <input id="newUserName" name="name" type="text" value={newUser.name} onChange={handleNewUserChange} autoComplete="off" required />
+            </div>
+            <div className="form-row">
+              <label htmlFor="newUserEmail">Email</label>
+              <input id="newUserEmail" name="email" type="email" value={newUser.email} onChange={handleNewUserChange} autoComplete="off" required />
+            </div>
+            <div className="form-row">
+              <label htmlFor="newUserPassword">Password (at least 10 characters)</label>
+              <input id="newUserPassword" name="password" type="password" value={newUser.password} onChange={handleNewUserChange} autoComplete="new-password" minLength={10} required />
+            </div>
+            <div className="form-row">
+              <label htmlFor="newUserRole">Role</label>
+              <select id="newUserRole" name="role" value={newUser.role} onChange={handleNewUserChange}>
+                <option value="user">User</option>
+                <option value="admin">Admin</option>
+              </select>
+            </div>
+            <div className="monitor-actions">
+              <button className="btn primary" type="submit" disabled={adding}>{adding ? 'Adding...' : 'Add User'}</button>
+            </div>
+          </form>
+        </section>
 
         <div className="users-table-container panel">
           <table className="users-table">

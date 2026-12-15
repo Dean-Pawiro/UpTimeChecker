@@ -28,6 +28,14 @@ const EmailSettings = sequelize.define('EmailSettings', {
     type: DataTypes.STRING(255),
     allowNull: true,
   },
+  fromName: {
+    type: DataTypes.STRING(255),
+    allowNull: true,
+  },
+  replyTo: {
+    type: DataTypes.STRING(255),
+    allowNull: true,
+  },
   smtpSecure: {
     type: DataTypes.BOOLEAN,
     allowNull: false,

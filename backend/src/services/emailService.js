@@ -1,5 +1,6 @@
 import nodemailer from 'nodemailer';
 import EmailSettings from '../models/EmailSettings.js';
+import { escapeHtml, formatDuration, formatSurinameTime } from '../utils/emailFormat.js';
 
 let cachedTransport = null;
 let cachedTransportKey = null;
@@ -52,38 +53,65 @@ async function getTransport(settings) {
   return cachedTransport;
 }
 
-export async function sendStatusChangeEmail({ to, monitorName, monitorUrl, previousStatus, currentStatus, checkedAt, error }) {
+function isSmtpConfigured(settings) {
+  return Boolean(
+    settings.smtpHost && settings.smtpPort && settings.smtpFrom && settings.smtpUser && settings.smtpPassword,
+  );
+}
+
+function senderFields(settings) {
+  return {
+    from: settings.fromName
+      ? { name: settings.fromName, address: settings.smtpFrom }
+      : settings.smtpFrom,
+    replyTo: settings.replyTo || undefined,
+  };
+}
+
+export async function getSenderSummary() {
   const settings = await getOrCreateEmailSettings();
+  return {
+    fromName: settings.fromName,
+    from: settings.smtpFrom,
+    replyTo: settings.replyTo,
+    host: settings.smtpHost,
+    configured: isSmtpConfigured(settings),
+    notificationsEnabled: Boolean(settings.notificationsEnabled),
+  };
+}
 
-  if (!settings.notificationsEnabled) {
-    return { sent: false, reason: 'notifications-disabled' };
-  }
+function monitorLink(monitorId) {
+  const appUrl = String(process.env.APP_URL || '').trim().replace(/\/+$/, '');
+  return appUrl ? `${appUrl}/?monitor=${monitorId}` : null;
+}
 
-  if (!settings.smtpHost || !settings.smtpPort || !settings.smtpFrom || !settings.smtpUser || !settings.smtpPassword) {
-    return { sent: false, reason: 'smtp-not-configured' };
-  }
-
-  const transport = await getTransport(settings);
-
+export function buildStatusChangeEmail({
+  monitorId, monitorName, monitorUrl, currentStatus, changedAt, downAlertedAt, error,
+}) {
   const isDown = currentStatus === 'DOWN';
+  const title = isDown ? 'Monitor Is DOWN' : 'Monitor Is BACK UP';
   const subject = isDown
     ? `Site is DOWN: ${monitorName}`
     : `Site is BACK UP: ${monitorName}`;
+  const link = monitorLink(monitorId);
+
+  const details = [[isDown ? 'Down since' : 'Back up since', `${formatSurinameTime(changedAt)} (Suriname time)`]];
+  if (!isDown && downAlertedAt) {
+    const outageMs = new Date(changedAt).getTime() - new Date(downAlertedAt).getTime();
+    details.push(['Outage duration, from the DOWN alert', formatDuration(outageMs)]);
+  }
 
   const lines = [
     `Monitor: ${monitorName}`,
     `URL: ${monitorUrl}`,
-    `Status change: ${previousStatus} -> ${currentStatus}`,
-    `Time: ${new Date(checkedAt).toISOString()}`,
+    `Status: ${isDown ? 'DOWN' : 'BACK UP'}`,
+    ...details.map(([label, value]) => `${label}: ${value}`),
   ];
-
-  if (error) {
-    lines.push(`Error: ${error}`);
-  }
+  if (error) lines.push(`Error: ${error}`);
+  if (link) lines.push(`View monitor: ${link}`);
 
   const badgeColor = isDown ? '#ff6b7d' : '#39de8f';
   const panelColor = isDown ? 'rgba(181, 68, 85, 0.15)' : 'rgba(58, 223, 144, 0.15)';
-  const title = isDown ? 'Monitor Is DOWN' : 'Monitor Is BACK UP';
 
   const html = `
     <div style="background:#070d19;padding:20px 10px;font-family:Segoe UI,Arial,sans-serif;color:#d8e4ff;">
@@ -98,28 +126,37 @@ export async function sendStatusChangeEmail({ to, monitorName, monitorUrl, previ
             ${title}
           </div>
 
-          <div style="margin-top:14px;color:#eaf2ff;font-size:18px;font-weight:700;">${monitorName}</div>
-          <div style="margin-top:4px;color:#9bb2da;font-size:13px;word-break:break-all;">${monitorUrl}</div>
+          <div style="margin-top:14px;color:#eaf2ff;font-size:18px;font-weight:700;">${escapeHtml(monitorName)}</div>
+          <div style="margin-top:4px;color:#9bb2da;font-size:13px;word-break:break-all;">${escapeHtml(monitorUrl)}</div>
 
           <div style="margin-top:14px;padding:12px;border:1px solid #243a61;border-radius:10px;background:#0b1730;">
-            <div style="font-size:13px;color:#b7caec;margin-bottom:6px;">Status Change</div>
-            <div style="font-size:15px;color:#f0f6ff;font-weight:700;">${previousStatus} -> ${currentStatus}</div>
-            <div style="font-size:12px;color:#88a2d0;margin-top:8px;">${new Date(checkedAt).toISOString()}</div>
+            ${details.map(([label, value]) => `<div style="font-size:13px;color:#b7caec;">${label}</div>
+            <div style="font-size:15px;color:#f0f6ff;font-weight:700;margin-bottom:6px;">${escapeHtml(value)}</div>`).join('')}
           </div>
 
-          ${error ? `<div style="margin-top:10px;padding:10px;border:1px solid #b84c5c;border-radius:10px;background:rgba(170,47,70,0.18);color:#ffb7c3;font-size:13px;"><strong>Error:</strong> ${error}</div>` : ''}
+          ${error ? `<div style="margin-top:10px;padding:10px;border:1px solid #b84c5c;border-radius:10px;background:rgba(170,47,70,0.18);color:#ffb7c3;font-size:13px;"><strong>Error:</strong> ${escapeHtml(error)}</div>` : ''}
+
+          ${link ? `<div style="margin-top:16px;"><a href="${escapeHtml(link)}" style="display:inline-block;padding:10px 16px;border-radius:8px;background:#2b61ff;color:#ffffff;font-size:14px;font-weight:700;text-decoration:none;">View monitor</a></div>` : ''}
         </div>
       </div>
     </div>
   `;
 
-  await transport.sendMail({
-    from: settings.smtpFrom,
-    to,
-    subject,
-    text: lines.join('\n'),
-    html,
-  });
+  return { subject, text: lines.join('\n'), html };
+}
+
+export async function sendStatusChangeEmail({ to, ...alert }) {
+  const settings = await getOrCreateEmailSettings();
+
+  if (!settings.notificationsEnabled) {
+    return { sent: false, skipped: true, reason: 'notifications-disabled' };
+  }
+  if (!isSmtpConfigured(settings)) {
+    return { sent: false, skipped: true, reason: 'smtp-not-configured' };
+  }
+
+  const transport = await getTransport(settings);
+  await transport.sendMail({ ...senderFields(settings), to, ...buildStatusChangeEmail(alert) });
 
   return { sent: true };
 }
@@ -127,7 +164,7 @@ export async function sendStatusChangeEmail({ to, monitorName, monitorUrl, previ
 export async function sendTestEmail({ to }) {
   const settings = await getOrCreateEmailSettings();
 
-  if (!settings.smtpHost || !settings.smtpPort || !settings.smtpFrom || !settings.smtpUser || !settings.smtpPassword) {
+  if (!isSmtpConfigured(settings)) {
     return { sent: false, reason: 'smtp-not-configured' };
   }
 
@@ -137,9 +174,9 @@ export async function sendTestEmail({ to }) {
   }
 
   const transport = await getTransport(settings);
-  const now = new Date().toISOString();
+  const now = `${formatSurinameTime(new Date())} (Suriname time)`;
   await transport.sendMail({
-    from: settings.smtpFrom,
+    ...senderFields(settings),
     to: recipient,
     subject: 'UpTimeChecker SMTP Test Email',
     text: [
@@ -157,7 +194,7 @@ export async function sendTestEmail({ to }) {
           <div style="padding:16px 18px;">
             <div style="display:inline-block;padding:6px 10px;border-radius:999px;background:rgba(58,223,144,0.15);border:1px solid #39de8f;color:#39de8f;font-size:12px;font-weight:700;">TEST EMAIL</div>
             <p style="margin:12px 0 6px;color:#eaf2ff;">This is a test email from UpTimeChecker.</p>
-            <div style="font-size:13px;color:#9bb2da;">SMTP Host: ${settings.smtpHost}</div>
+            <div style="font-size:13px;color:#9bb2da;">SMTP Host: ${escapeHtml(settings.smtpHost)}</div>
             <div style="font-size:13px;color:#9bb2da;">Time: ${now}</div>
           </div>
         </div>
