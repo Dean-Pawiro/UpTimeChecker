@@ -30,7 +30,12 @@ const sslHint = (ssl) => {
   return ssl.host ? `Read from ${ssl.host}` : 'Could not be read from the website. Please fill it in.';
 };
 
-const UpdateFields = ({ values, onChange, ssl }) => {
+const uptimeHint = (report) => {
+  if (!report) return 'Reading the checks...';
+  return report.uptime ? undefined : 'There are no checks for this month. Fill it in yourself, or untick the box.';
+};
+
+const UpdateFields = ({ values, onChange, ssl, report }) => {
   const field = (name) => ({ id: name, value: values[name], onChange: (e) => onChange(name, e.target.value) });
   const status = { values, onChange };
   return (
@@ -52,10 +57,13 @@ const UpdateFields = ({ values, onChange, ssl }) => {
       <StatusField name="updates" label="Updates" {...status} />
       <label className="check-row">
         <input type="checkbox" checked={values.includeUptime} onChange={(e) => onChange('includeUptime', e.target.checked)} />
-        Add a row with the uptime of this month
+        Add a row with the uptime and outages of this month
       </label>
       {values.includeUptime && (
-        <TextField {...field('uptime')} label="Uptime this month" maxLength={50} placeholder="99.9%" required />
+        <div className="field-group">
+          <TextField {...field('uptime')} label="Uptime this month" hint={uptimeHint(report)} maxLength={50} placeholder="99.9%" required />
+          <TextField {...field('outages')} label="Outages (optional)" hint="Without short failures that sent no alert" maxLength={100} />
+        </div>
       )}
     </>
   );

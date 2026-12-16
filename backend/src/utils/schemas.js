@@ -103,6 +103,7 @@ export const updateContentSchema = z.object({
   updatesNote: optionalText('Updates note'),
   // Left out of the email when empty.
   uptime: optionalText('Uptime', 50),
+  outages: optionalText('Outages', 100),
 });
 export const sendUpdateSchema = updateContentSchema.extend({
   to: email('To'),

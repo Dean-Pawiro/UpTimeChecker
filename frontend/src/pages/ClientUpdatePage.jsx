@@ -16,7 +16,7 @@ const ALREADY_SENT = 409;
 
 // Sends the monthly website update to one client.
 const ClientUpdatePage = ({ id }) => {
-  const { client, values, change, ssl, updates, reloadUpdates, error: loadError } = useClientUpdate(id);
+  const { client, values, change, ssl, report, updates, reloadUpdates, error: loadError } = useClientUpdate(id);
   const [files, setFiles] = useState([]);
   const [sending, setSending] = useState(false);
   // What happened last: { type: 'ok' | 'error', text, warning, canSendAgain }.
@@ -25,7 +25,7 @@ const ClientUpdatePage = ({ id }) => {
 
   const getUpdate = () => {
     const { includeUptime, ...update } = values;
-    return { ...update, uptime: includeUptime ? update.uptime : '' };
+    return includeUptime ? update : { ...update, uptime: '', outages: '' };
   };
 
   const run = async (send) => {
@@ -69,7 +69,7 @@ const ClientUpdatePage = ({ id }) => {
               <div className="alert warning">This client already got the update for {monthLabel(values.month)}.</div>
             )}
             <form ref={form} className="form" onSubmit={(e) => { e.preventDefault(); handleSend(false); }}>
-              <UpdateFields values={values} onChange={handleChange} ssl={ssl} />
+              <UpdateFields values={values} onChange={handleChange} ssl={ssl} report={report} />
               <AttachmentPicker files={files} onChange={setFiles} />
 
               {result && (

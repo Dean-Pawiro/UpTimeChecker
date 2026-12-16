@@ -5,11 +5,12 @@ import { sendUpdateLimit } from '../middleware/rateLimits.js';
 import { validateBody } from '../middleware/validate.js';
 import { findFirstExpiringCertificate } from '../services/certificate.js';
 import {
-  buildClientUpdateEmail, dateInEachLanguage, DEFAULT_TEXTS, formatMonth, percentageInEachLanguage,
+  buildClientUpdateEmail, dateInEachLanguage, DEFAULT_TEXTS, formatMonth, outagesInEachLanguage,
+  percentageInEachLanguage,
 } from '../services/clientUpdateEmail.js';
 import { listUpdates, sendTestUpdate, sendUpdate } from '../services/clientUpdates.js';
 import { getSenderSummary } from '../services/emailService.js';
-import { getUptimeInMonth } from '../services/uptime.js';
+import { getMonthReport } from '../services/uptime.js';
 import { formatSurinameTime } from '../utils/emailFormat.js';
 import { monthSchema, previewUpdateSchema, sendUpdateSchema, updateContentSchema } from '../utils/schemas.js';
 
@@ -38,14 +39,16 @@ router.get('/ssl', async (req, res) => {
     : { host: null, expiry: null });
 });
 
-// GET /clients/:id/updates/uptime?month=2026-11
+// GET /clients/:id/updates/uptime?month=2026-11 - the uptime and outages in a month
 router.get('/uptime', async (req, res) => {
   const month = monthSchema.safeParse(req.query.month);
   if (!month.success) {
     return res.status(400).json({ error: month.error.issues[0].message });
   }
-  const uptime = await getUptimeInMonth(req.access.monitors.map(({ monitor }) => monitor.id), month.data);
-  return res.json({ uptime: uptime === null ? null : percentageInEachLanguage(uptime) });
+  const report = await getMonthReport(req.access.monitors.map(({ monitor }) => monitor), month.data);
+  return res.json(report
+    ? { uptime: percentageInEachLanguage(report.uptime), outages: outagesInEachLanguage(report) }
+    : { uptime: null, outages: null });
 });
 
 // POST /clients/:id/updates/preview

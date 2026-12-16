@@ -5,7 +5,7 @@ const path = (clientId) => `/clients/${clientId}/updates`;
 // Returns { updates, defaults }: what was sent before, and the standard texts per language.
 export const getUpdates = (clientId) => api.get(path(clientId));
 export const getSslExpiry = (clientId) => api.get(`${path(clientId)}/ssl`);
-export const getMonthUptime = (clientId, month) => api.get(`${path(clientId)}/uptime?month=${month}`).then((data) => data.uptime);
+export const getMonthUptime = (clientId, month) => api.get(`${path(clientId)}/uptime?month=${month}`);
 export const previewUpdate = (clientId, update) => api.post(`${path(clientId)}/preview`, update);
 
 function toForm(update, files) {

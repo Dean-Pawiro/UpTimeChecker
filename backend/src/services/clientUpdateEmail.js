@@ -31,6 +31,11 @@ const COPY = {
     updatesNote: 'Core, thema en plug-ins bijgewerkt',
     validUntil: 'Geldig tot',
     uptimeThisMonth: 'online deze maand',
+    noOutages: 'geen storingen',
+    oneOutage: (duration) => `1 storing van ${duration}`,
+    outages: (count, duration) => `${count} storingen, samen ${duration}`,
+    durationUnits: { day: ['dag', 'dagen'], hour: ['uur', 'uur'], minute: ['minuut', 'minuten'] },
+    and: 'en',
     visitorsThisMonth: 'bezoekers deze maand',
     time: 'Bestede tijd:',
     hour: 'uur',
@@ -69,6 +74,11 @@ const COPY = {
     updatesNote: 'Core, theme and plugins updated',
     validUntil: 'Valid until',
     uptimeThisMonth: 'online this month',
+    noOutages: 'no outages',
+    oneOutage: (duration) => `1 outage of ${duration}`,
+    outages: (count, duration) => `${count} outages, ${duration} in total`,
+    durationUnits: { day: ['day', 'days'], hour: ['hour', 'hours'], minute: ['minute', 'minutes'] },
+    and: 'and',
     visitorsThisMonth: 'visitors this month',
     time: 'Time spent:',
     hour: 'hour',
@@ -100,6 +110,24 @@ export const percentageInEachLanguage = (percentage) => inEachLanguage((language
   `${percentage.toLocaleString(LOCALES[language], { maximumFractionDigits: 2 })}%`
 ));
 
+// The two largest units, such as "2 hours and 5 minutes".
+function formatDuration(ms, { durationUnits, and }) {
+  const minutes = Math.max(1, Math.round(ms / 60000));
+  const amounts = { day: Math.floor(minutes / 1440), hour: Math.floor(minutes / 60) % 24, minute: minutes % 60 };
+  return Object.entries(amounts)
+    .filter(([, amount]) => amount > 0)
+    .slice(0, 2)
+    .map(([unit, amount]) => `${amount} ${durationUnits[unit][amount === 1 ? 0 : 1]}`)
+    .join(` ${and} `);
+}
+
+export const outagesInEachLanguage = ({ outageCount, downtimeMs }) => inEachLanguage((language) => {
+  const copy = COPY[language];
+  if (outageCount === 0) return copy.noOutages;
+  const duration = formatDuration(downtimeMs, copy);
+  return outageCount === 1 ? copy.oneOutage(duration) : copy.outages(outageCount, duration);
+});
+
 // The texts the form starts with.
 export const DEFAULT_TEXTS = inEachLanguage((language) => {
   const { none, backupNote, updatesNote } = COPY[language];
@@ -118,12 +146,14 @@ export function buildClientUpdateEmail(update, { hasAttachments }) {
   const subject = `${copy.heading} - ${month}`;
   const time = `${update.hours.toLocaleString(LOCALES[language])} ${update.hours === 1 ? copy.hour : copy.hours}`;
 
+  const uptimeNote = `${update.uptime} ${copy.uptimeThisMonth}${update.outages ? ` (${update.outages})` : ''}`;
+
   const rows = [
     [copy.security, update.securityOk, update.securityNote],
     [copy.backup, update.backupOk, update.backupNote],
     [copy.updates, update.updatesOk, update.updatesNote],
     [copy.ssl, true, `${copy.validUntil} ${update.sslExpiry}`],
-    ...(update.uptime ? [[copy.uptime, true, `${update.uptime} ${copy.uptimeThisMonth}`]] : []),
+    ...(update.uptime ? [[copy.uptime, true, uptimeNote]] : []),
     [copy.visitorRow, true, `${visitors} ${copy.visitorsThisMonth}`],
   ];
   const allOk = rows.every(([, ok]) => ok);

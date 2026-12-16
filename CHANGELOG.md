@@ -6,6 +6,8 @@ Versions follow [semantic versioning](https://semver.org): patch for fixes, mino
 
 ### Added
 - "Add monitor" on a client lets you choose an existing monitor or add a new one. The app says so when the monitor moves from another client.
+- The monthly update can show the outages of the month next to the uptime: how many, and how long in total. You can change the text before sending.
+- The monthly update form explains why the uptime is empty when there are no checks for that month.
 
 ## 2.0.0 (2026-12-15)
 

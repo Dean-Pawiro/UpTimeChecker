@@ -4,6 +4,7 @@ import { getMonthUptime, getSslExpiry, getUpdates } from '../api/clientUpdates';
 import { lastMonth } from '../utils/months';
 
 const NO_SSL = { host: null, expiry: null };
+const NO_REPORT = { uptime: null, outages: null };
 
 /**
  * The monthly update of one client. `values` holds what the form shows: the
@@ -16,7 +17,8 @@ export function useClientUpdate(clientId) {
   const [defaults, setDefaults] = useState(null);
   // null while the certificate is being read.
   const [ssl, setSsl] = useState(null);
-  const [uptime, setUptime] = useState(null);
+  // { uptime, outages } of the month. null while loading.
+  const [report, setReport] = useState(null);
   const [edits, setEdits] = useState({});
   const [error, setError] = useState('');
 
@@ -42,10 +44,10 @@ export function useClientUpdate(clientId) {
 
   useEffect(() => {
     let isCurrent = true;
-    setUptime(null);
+    setReport(null);
     getMonthUptime(clientId, month)
-      .catch(() => null)
-      .then((data) => { if (isCurrent) setUptime(data); });
+      .catch(() => NO_REPORT)
+      .then((data) => { if (isCurrent) setReport(data); });
     return () => { isCurrent = false; };
   }, [clientId, month]);
 
@@ -63,11 +65,12 @@ export function useClientUpdate(clientId) {
     securityOk: true,
     backupOk: true,
     updatesOk: true,
-    uptime: uptime?.[language] ?? '',
+    uptime: report?.uptime?.[language] ?? '',
+    outages: report?.outages?.[language] ?? '',
     includeUptime: false,
     ...defaults[language],
     ...edits,
   };
 
-  return { client, values, change, ssl, updates, reloadUpdates, error };
+  return { client, values, change, ssl, report, updates, reloadUpdates, error };
 }
