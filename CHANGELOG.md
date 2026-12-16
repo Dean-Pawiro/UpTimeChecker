@@ -2,6 +2,11 @@
 
 Versions follow [semantic versioning](https://semver.org): patch for fixes, minor for features, major for breaking changes.
 
+## 2.1.1 (2026-12-16)
+
+### Security
+- Updated `semver` to 7.8.6, which fixes a denial of service problem (CVE-2026-137201). The app was not exposed: it never reads version ranges from users.
+
 ## 2.1.0 (2026-12-16)
 
 ### Added
