@@ -2,6 +2,11 @@
 
 Versions follow [semantic versioning](https://semver.org): patch for fixes, minor for features, major for breaking changes.
 
+## 2.1.0 (2026-12-16)
+
+### Added
+- "Add monitor" on a client lets you choose an existing monitor or add a new one. The app says so when the monitor moves from another client.
+
 ## 2.0.0 (2026-12-15)
 
 ### Added

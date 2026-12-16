@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
+import AddMonitorForm from '../components/client/AddMonitorForm';
 import ClientForm from '../components/client/ClientForm';
 import ClientRow from '../components/client/ClientRow';
 import DeleteClientDialog from '../components/client/DeleteClientDialog';
-import MonitorForm from '../components/MonitorForm';
 import PageLayout from '../components/PageLayout';
 import ErrorMessage from '../components/ui/ErrorMessage';
 import Loading from '../components/ui/Loading';
@@ -22,13 +22,13 @@ const doneMessage = ({ type, client }) => {
 };
 
 // The form at the top of the page. `action` is { type, client }.
-const ActionPanel = ({ action, onDone, onCancel }) => {
+const ActionPanel = ({ action, clients, onDone, onCancel }) => {
   const { type, client } = action;
   if (type === 'addMonitor') {
     return (
       <section className="panel">
         <div className="panel-head"><h2>Add monitor for {clientLabel(client)}</h2></div>
-        <MonitorForm initialClientId={client.id} onSaved={onDone} onCancel={onCancel} />
+        <AddMonitorForm client={client} clients={clients} onSaved={onDone} onCancel={onCancel} />
       </section>
     );
   }
@@ -69,7 +69,7 @@ const ClientsPage = () => {
       <ErrorMessage message={error} onRetry={reload} />
 
       {action && action.type !== 'delete' && (
-        <ActionPanel key={`${action.type}-${action.client?.id}`} action={action} onDone={finish} onCancel={close} />
+        <ActionPanel key={`${action.type}-${action.client?.id}`} action={action} clients={clients} onDone={finish} onCancel={close} />
       )}
 
       <section className="panel">
